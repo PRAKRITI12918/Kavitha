@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useOutletContext, useParams } from 'react-router';
+import { useBlocker, useNavigate, useOutletContext, useParams } from 'react-router';
 import { apiClient, ApiError } from '../api/client.js';
 import { useAutosave } from '../autosave/useAutosave.js';
 import Header from './Header.jsx';
 import LoadingState from './LoadingState.jsx';
 import ErrorState from './ErrorState.jsx';
 import AutosaveIndicator from './AutosaveIndicator.jsx';
+import ConflictBanner from './ConflictBanner.jsx';
+import ConfirmationDialog from './ConfirmationDialog.jsx';
 import TiptapEditor, { EMPTY_TIPTAP_DOC } from './TiptapEditor.jsx';
 
 const STATUS_OPTIONS = [
@@ -29,6 +31,11 @@ export default function BlogEditorPage() {
   const [loading, setLoading] = useState(!isNewRoute);
   const [loadError, setLoadError] = useState(null);
 
+  const [confirmLoadLatestOpen, setConfirmLoadLatestOpen] = useState(false);
+  const [loadingRemote, setLoadingRemote] = useState(false);
+  const [conflictLoadError, setConflictLoadError] = useState('');
+  const [isFlushingNavigation, setIsFlushingNavigation] = useState(false);
+
   const latestTitleRef = useRef('');
   const latestStatusRef = useRef('DRAFT');
   const latestContentRef = useRef(EMPTY_TIPTAP_DOC);
@@ -45,11 +52,94 @@ export default function BlogEditorPage() {
     autosaveState,
     resetNew,
     initializeExisting,
+    resolveConflictWithRemote,
     recordEdit,
+    flush,
     retry,
+    hasUnsavedChanges,
   } = useAutosave({
     onCreated: handleCreated,
   });
+
+  const isDirty =
+    autosaveState.editorRevision > autosaveState.lastSavedRevision ||
+    autosaveState.status === 'unsaved' ||
+    autosaveState.status === 'saving' ||
+    autosaveState.status === 'failed' ||
+    autosaveState.status === 'conflict';
+
+  const dirtyRef = useRef(false);
+  dirtyRef.current = hasUnsavedChanges();
+
+  // Block in-app navigation when unsaved changes exist, except the replace transition /blogs/new -> /blogs/{createdId}.
+  const blocker = useBlocker(
+    useCallback(({ currentLocation, nextLocation }) => {
+      if (currentLocation.pathname === nextLocation.pathname) {
+        return false;
+      }
+      if (
+        currentLocation.pathname === '/blogs/new' &&
+        activeBlogIdRef.current &&
+        nextLocation.pathname === `/blogs/${activeBlogIdRef.current}`
+      ) {
+        return false;
+      }
+      return dirtyRef.current;
+    }, [])
+  );
+
+  // Flush pending save before showing leave warning when blocked.
+  useEffect(() => {
+    if (blocker.state !== 'blocked') {
+      setIsFlushingNavigation(false);
+      return;
+    }
+
+    if (autosaveState.status === 'failed' || autosaveState.status === 'conflict') {
+      setIsFlushingNavigation(false);
+      return;
+    }
+
+    let cancelled = false;
+    setIsFlushingNavigation(true);
+
+    flush().then((savedOk) => {
+      if (cancelled) return;
+      setIsFlushingNavigation(false);
+      if (savedOk && !hasUnsavedChanges()) {
+        blocker.proceed();
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [blocker, autosaveState.status, flush, hasUnsavedChanges]);
+
+  // Attach beforeunload only while dirty.
+  useEffect(() => {
+    if (!isDirty) return;
+
+    const handleBeforeUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
+
+  // Best-effort flush when tab becomes hidden.
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden' && hasUnsavedChanges()) {
+        void flush();
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
+  }, [flush, hasUnsavedChanges]);
 
   useEffect(() => {
     if (id === 'new') {
@@ -62,6 +152,7 @@ export default function BlogEditorPage() {
       setContentJson(EMPTY_TIPTAP_DOC);
       setLoading(false);
       setLoadError(null);
+      setConflictLoadError('');
       resetNew();
       editorRef.current?.setContentSilently(EMPTY_TIPTAP_DOC);
       return;
@@ -75,6 +166,7 @@ export default function BlogEditorPage() {
     activeBlogIdRef.current = id;
     setLoading(true);
     setLoadError(null);
+    setConflictLoadError('');
 
     apiClient
       .getBlog(id, controller.signal)
@@ -160,6 +252,53 @@ export default function BlogEditorPage() {
     [recordEdit]
   );
 
+  const handleCopyMyText = useCallback(async () => {
+    const plain = editorRef.current?.getText() || '';
+    const combined = [latestTitleRef.current.trim(), plain].filter(Boolean).join('\n\n');
+    try {
+      await navigator.clipboard.writeText(combined);
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const handleConfirmLoadLatest = async () => {
+    const targetId = autosaveState.blogId || (id !== 'new' ? id : null);
+    if (!targetId) return;
+
+    setLoadingRemote(true);
+    setConflictLoadError('');
+    try {
+      const remote = await apiClient.getBlog(targetId);
+      const nextTitle = remote.title || '';
+      const nextStatus = remote.status || 'DRAFT';
+      const nextDoc = remote.contentJson || EMPTY_TIPTAP_DOC;
+
+      latestTitleRef.current = nextTitle;
+      latestStatusRef.current = nextStatus;
+      latestContentRef.current = nextDoc;
+
+      setTitle(nextTitle);
+      setStatus(nextStatus);
+      setContentJson(nextDoc);
+      editorRef.current?.setContentSilently(nextDoc);
+
+      resolveConflictWithRemote({
+        blogId: remote.id,
+        serverVersion: remote.version,
+        snapshot: { title: nextTitle, contentJson: nextDoc, status: nextStatus },
+      });
+      setConfirmLoadLatestOpen(false);
+    } catch (err) {
+      setConflictLoadError(err?.message || 'Failed to load the latest version.');
+    } finally {
+      setLoadingRemote(false);
+    }
+  };
+
+  const showLeaveDialog = blocker.state === 'blocked' && !isFlushingNavigation;
+
   return (
     <div className="flex-1">
       <Header
@@ -206,6 +345,20 @@ export default function BlogEditorPage() {
           />
         ) : (
           <div className="space-y-5">
+            {autosaveState.status === 'conflict' && (
+              <div className="space-y-2">
+                <ConflictBanner
+                  currentVersion={autosaveState.conflictDetails?.currentVersion}
+                  loadingRemote={loadingRemote}
+                  onRequestLoadLatest={() => setConfirmLoadLatestOpen(true)}
+                  onCopyMyText={handleCopyMyText}
+                />
+                {conflictLoadError && (
+                  <p className="text-xs text-[#9B4D3F]">{conflictLoadError}</p>
+                )}
+              </div>
+            )}
+
             <input
               type="text"
               value={title}
@@ -223,6 +376,29 @@ export default function BlogEditorPage() {
           </div>
         )}
       </main>
+
+      <ConfirmationDialog
+        open={confirmLoadLatestOpen}
+        title="Load latest saved version?"
+        message="This will replace your current title, status, and editor text with the newer version from the server. Any unsaved local edits will be lost."
+        confirmLabel="Load latest version"
+        cancelLabel="Keep my text"
+        destructive
+        busy={loadingRemote}
+        onConfirm={handleConfirmLoadLatest}
+        onCancel={() => setConfirmLoadLatestOpen(false)}
+      />
+
+      <ConfirmationDialog
+        open={showLeaveDialog}
+        title="Leave with unsaved changes?"
+        message="Your latest edits have not been saved yet. If you leave now, those unsaved changes may be lost."
+        confirmLabel="Leave page"
+        cancelLabel="Stay and keep editing"
+        destructive
+        onConfirm={() => blocker.proceed()}
+        onCancel={() => blocker.reset()}
+      />
     </div>
   );
 }
