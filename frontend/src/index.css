@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #F7F5F0;
+  --color-paper-elevated: #FCFBF8;
+  --color-paper-muted: #EFECE4;
+  --color-ink: #252720;
+  --color-ink-muted: #5F6258;
+  --color-sage: #71816B;
+  --color-sage-hover: #5E6D58;
+  --color-border-warm: #E6E1D8;
+
+  --font-serif: "Lora", Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #F7F5F0;
+    color: #252720;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-serif);
+  }
+
+  :focus-visible {
+    outline: 2px solid #71816B;
+    outline-offset: 2px;
+  }
+}
+
+/* Tiptap v3 calm editorial styles */
+.quillora-editor.tiptap {
+  font-family: var(--font-serif);
+  font-size: 1.075rem;
+  line-height: 1.8;
+  color: #252720;
+  outline: none;
+  min-height: 24rem;
+}
+
+.quillora-editor.tiptap > * + * {
+  margin-top: 0.9em;
+}
+
+.quillora-editor.tiptap h1 {
+  font-size: 1.875rem;
+  line-height: 1.25;
+  font-weight: 600;
+  margin-top: 1.6em;
+  margin-bottom: 0.5em;
+  letter-spacing: -0.015em;
+}
+
+.quillora-editor.tiptap h2 {
+  font-size: 1.45rem;
+  line-height: 1.3;
+  font-weight: 600;
+  margin-top: 1.4em;
+  margin-bottom: 0.4em;
+}
+
+.quillora-editor.tiptap h3 {
+  font-size: 1.2rem;
+  line-height: 1.35;
+  font-weight: 600;
+  margin-top: 1.2em;
+  margin-bottom: 0.35em;
+}
+
+.quillora-editor.tiptap ul {
+  list-style-type: disc;
+  padding-left: 1.5rem;
+}
+
+.quillora-editor.tiptap ol {
+  list-style-type: decimal;
+  padding-left: 1.5rem;
+}
+
+.quillora-editor.tiptap li > p {
+  margin-top: 0.25em;
+  margin-bottom: 0.25em;
+}
+
+.quillora-editor.tiptap blockquote {
+  border-left: 3px solid #71816B;
+  padding-left: 1rem;
+  color: #4D5146;
+  font-style: italic;
+  margin: 1.25rem 0;
+}
+
+.quillora-editor.tiptap a {
+  color: #55664F;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.quillora-editor.tiptap a:hover {
+  color: #3E4D39;
+}
+
+.quillora-editor.tiptap p.is-editor-empty:first-child::before {
+  color: #9A988E;
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  font-style: italic;
+}

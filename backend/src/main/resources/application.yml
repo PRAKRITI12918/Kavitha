@@ -1,0 +1,9 @@
+spring:
+  application:
+    name: quillora
+  mongodb:
+    uri: ${MONGODB_URI:mongodb://127.0.0.1:27017/quillora?serverSelectionTimeoutMS=3000}
+
+server:
+  port: ${SERVER_PORT:8080}
+  address: 127.0.0.1
