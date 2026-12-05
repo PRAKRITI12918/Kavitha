@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useOutletContext, useParams } from 'react-router';
 import { apiClient, ApiError } from '../api/client.js';
+import { useAutosave } from '../autosave/useAutosave.js';
 import Header from './Header.jsx';
 import LoadingState from './LoadingState.jsx';
 import ErrorState from './ErrorState.jsx';
+import AutosaveIndicator from './AutosaveIndicator.jsx';
 import TiptapEditor, { EMPTY_TIPTAP_DOC } from './TiptapEditor.jsx';
 
 const STATUS_OPTIONS = [
@@ -26,17 +28,41 @@ export default function BlogEditorPage() {
   const [contentJson, setContentJson] = useState(EMPTY_TIPTAP_DOC);
   const [loading, setLoading] = useState(!isNewRoute);
   const [loadError, setLoadError] = useState(null);
-  const [isDirty, setIsDirty] = useState(false);
+
+  const latestTitleRef = useRef('');
+  const latestStatusRef = useRef('DRAFT');
+  const latestContentRef = useRef(EMPTY_TIPTAP_DOC);
+
+  const handleCreated = useCallback(
+    (saved) => {
+      activeBlogIdRef.current = saved.id;
+      navigate(`/blogs/${saved.id}`, { replace: true });
+    },
+    [navigate]
+  );
+
+  const {
+    autosaveState,
+    resetNew,
+    initializeExisting,
+    recordEdit,
+    retry,
+  } = useAutosave({
+    onCreated: handleCreated,
+  });
 
   useEffect(() => {
     if (id === 'new') {
       activeBlogIdRef.current = null;
+      latestTitleRef.current = '';
+      latestStatusRef.current = 'DRAFT';
+      latestContentRef.current = EMPTY_TIPTAP_DOC;
       setTitle('');
       setStatus('DRAFT');
       setContentJson(EMPTY_TIPTAP_DOC);
       setLoading(false);
       setLoadError(null);
-      setIsDirty(false);
+      resetNew();
       editorRef.current?.setContentSilently(EMPTY_TIPTAP_DOC);
       return;
     }
@@ -54,11 +80,22 @@ export default function BlogEditorPage() {
       .getBlog(id, controller.signal)
       .then((blog) => {
         if (controller.signal.aborted) return;
+        const nextTitle = blog.title || '';
+        const nextStatus = blog.status || 'DRAFT';
         const nextDoc = blog.contentJson || EMPTY_TIPTAP_DOC;
-        setTitle(blog.title || '');
-        setStatus(blog.status || 'DRAFT');
+
+        latestTitleRef.current = nextTitle;
+        latestStatusRef.current = nextStatus;
+        latestContentRef.current = nextDoc;
+
+        setTitle(nextTitle);
+        setStatus(nextStatus);
         setContentJson(nextDoc);
-        setIsDirty(false);
+        initializeExisting({
+          blogId: blog.id,
+          serverVersion: blog.version,
+          snapshot: { title: nextTitle, contentJson: nextDoc, status: nextStatus },
+        });
         setLoading(false);
         setTimeout(() => {
           editorRef.current?.setContentSilently(nextDoc);
@@ -83,32 +120,61 @@ export default function BlogEditorPage() {
       });
 
     return () => controller.abort();
-  }, [id]);
+  }, [id, initializeExisting, resetNew]);
 
   const handleTitleChange = (e) => {
-    setTitle(e.target.value);
-    setIsDirty(true);
+    const nextTitle = e.target.value;
+    latestTitleRef.current = nextTitle;
+    setTitle(nextTitle);
+    recordEdit({
+      title: nextTitle,
+      contentJson: latestContentRef.current,
+      status: latestStatusRef.current,
+    });
   };
 
   const handleStatusChange = (e) => {
-    setStatus(e.target.value);
-    setIsDirty(true);
+    const nextStatus = e.target.value;
+    latestStatusRef.current = nextStatus;
+    setStatus(nextStatus);
+    recordEdit(
+      {
+        title: latestTitleRef.current,
+        contentJson: latestContentRef.current,
+        status: nextStatus,
+      },
+      { immediate: true }
+    );
   };
 
-  const handleEditorChange = (nextJson) => {
-    setContentJson(nextJson);
-    setIsDirty(true);
-  };
+  const handleEditorChange = useCallback(
+    (nextJson) => {
+      latestContentRef.current = nextJson;
+      setContentJson(nextJson);
+      recordEdit({
+        title: latestTitleRef.current,
+        contentJson: nextJson,
+        status: latestStatusRef.current,
+      });
+    },
+    [recordEdit]
+  );
 
   return (
     <div className="flex-1">
       <Header
-        title={isNewRoute ? 'New Blog' : title.trim() || 'Untitled'}
+        title={isNewRoute && !autosaveState.blogId ? 'New Blog' : title.trim() || 'Untitled'}
         subtitle="Editorial studio"
         onMenuClick={openMobileNav}
         actions={
           <div className="flex items-center gap-3">
-            <span className="text-xs text-[#5F6258]">{isDirty ? 'Unsaved changes' : 'Ready'}</span>
+            {!loading && !loadError && (
+              <AutosaveIndicator
+                status={autosaveState.status}
+                error={autosaveState.error}
+                onRetry={retry}
+              />
+            )}
             <label htmlFor="blog-status" className="sr-only">
               Blog status
             </label>
