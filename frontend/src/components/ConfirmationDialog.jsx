@@ -12,17 +12,34 @@ export default function ConfirmationDialog({
   onCancel,
 }) {
   const cancelRef = useRef(null);
+  const previousFocusRef = useRef(null);
+  const wasOpenRef = useRef(false);
 
   useEffect(() => {
-    if (!open) return;
-    cancelRef.current?.focus();
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape' && !busy) {
-        onCancel();
+    if (open) {
+      if (!wasOpenRef.current) {
+        previousFocusRef.current = document.activeElement;
+        wasOpenRef.current = true;
       }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+      cancelRef.current?.focus();
+
+      const onKeyDown = (e) => {
+        if (e.key === 'Escape' && !busy) {
+          onCancel();
+        }
+      };
+      window.addEventListener('keydown', onKeyDown);
+      return () => window.removeEventListener('keydown', onKeyDown);
+    }
+
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      const prev = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (prev && prev.isConnected && typeof prev.focus === 'function') {
+        prev.focus();
+      }
+    }
   }, [open, busy, onCancel]);
 
   if (!open) return null;

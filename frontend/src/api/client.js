@@ -25,7 +25,7 @@ export class ApiError extends Error {
 }
 
 async function request(path, options = {}) {
-  const { method = 'GET', body, headers = {}, signal, keepalive } = options;
+  const { method = 'GET', body, headers = {}, signal, keepalive, cache } = options;
 
   const init = {
     method,
@@ -36,6 +36,7 @@ async function request(path, options = {}) {
     ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     ...(signal ? { signal } : {}),
     ...(keepalive ? { keepalive: true } : {}),
+    ...(cache ? { cache } : {}),
   };
 
   let response;
@@ -53,17 +54,20 @@ async function request(path, options = {}) {
     });
   }
 
-  if (response.status === 204) {
+  if (response.status === 204 || response.status === 205) {
     return null;
   }
 
   let payload = null;
   const contentType = response.headers.get('content-type') || '';
   if (contentType.includes('application/json')) {
-    try {
-      payload = await response.json();
-    } catch {
-      payload = null;
+    const rawText = await response.text();
+    if (rawText && rawText.trim().length > 0) {
+      try {
+        payload = JSON.parse(rawText);
+      } catch {
+        payload = null;
+      }
     }
   }
 
@@ -81,16 +85,16 @@ async function request(path, options = {}) {
 
 export const apiClient = {
   getHealth() {
-    return request('/api/health');
+    return request('/api/health', { cache: 'no-store' });
   },
 
-  listBlogs(status) {
+  listBlogs(status, signal) {
     const query = status && status !== 'ALL' ? `?status=${encodeURIComponent(status)}` : '';
-    return request(`/api/blogs${query}`);
+    return request(`/api/blogs${query}`, { signal, cache: 'no-store' });
   },
 
   getBlog(id, signal) {
-    return request(`/api/blogs/${encodeURIComponent(id)}`, { signal });
+    return request(`/api/blogs/${encodeURIComponent(id)}`, { signal, cache: 'no-store' });
   },
 
   createBlog(data) {
@@ -111,11 +115,11 @@ export const apiClient = {
 
   listThoughts(category) {
     const query = category && category !== 'ALL' ? `?category=${encodeURIComponent(category)}` : '';
-    return request(`/api/thoughts${query}`);
+    return request(`/api/thoughts${query}`, { cache: 'no-store' });
   },
 
   listThoughtCategories() {
-    return request('/api/thoughts/categories');
+    return request('/api/thoughts/categories', { cache: 'no-store' });
   },
 
   createThought(data) {
@@ -131,6 +135,6 @@ export const apiClient = {
   },
 
   getDashboardSummary() {
-    return request('/api/dashboard/summary');
+    return request('/api/dashboard/summary', { cache: 'no-store' });
   },
 };
