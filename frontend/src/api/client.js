@@ -135,7 +135,7 @@ export const apiClient = {
     return request(`/api/thoughts/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
-  getDashboardSummary() {
-    return request('/api/dashboard/summary', { cache: 'no-store' });
+  getDashboardSummary(signal) {
+    return request('/api/dashboard/summary', { signal, cache: 'no-store' });
   },
 };
