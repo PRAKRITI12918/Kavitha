@@ -4,7 +4,7 @@ import StudioLayout from './components/StudioLayout.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import BlogLibrary from './components/BlogLibrary.jsx';
 import BlogEditorPage from './components/BlogEditorPage.jsx';
-import ThoughtCapture from './components/ThoughtCapture.jsx';
+import ThoughtPage from './components/ThoughtPage.jsx';
 
 const router = createBrowserRouter([
   {
@@ -14,7 +14,7 @@ const router = createBrowserRouter([
       { index: true, element: <Dashboard /> },
       { path: 'blogs', element: <BlogLibrary /> },
       { path: 'blogs/:id', element: <BlogEditorPage /> },
-      { path: 'thoughts', element: <ThoughtCapture /> },
+      { path: 'thoughts', element: <ThoughtPage /> },
     ],
   },
 ]);

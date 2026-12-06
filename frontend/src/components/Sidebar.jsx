@@ -1,5 +1,5 @@
-import { NavLink, Link } from 'react-router';
-import { Feather, LayoutDashboard, BookOpen, Lightbulb, PenLine, X } from 'lucide-react';
+import { NavLink, Link, useNavigate } from 'react-router';
+import { Feather, LayoutDashboard, BookOpen, Lightbulb, PenLine, Sparkles, X } from 'lucide-react';
 
 const navItems = [
   { to: '/', label: 'Studio', icon: LayoutDashboard, end: true },
@@ -8,6 +8,15 @@ const navItems = [
 ];
 
 export default function Sidebar({ isOpen, onClose }) {
+  const navigate = useNavigate();
+
+  const handleCaptureThought = () => {
+    onClose?.();
+    navigate('/thoughts', {
+      state: { focusCaptureToken: `${Date.now()}-${Math.random()}` },
+    });
+  };
+
   return (
     <>
       {isOpen && (
@@ -49,7 +58,7 @@ export default function Sidebar({ isOpen, onClose }) {
           </button>
         </div>
 
-        <div className="px-4 pt-5">
+        <div className="space-y-2.5 px-4 pt-5">
           <Link
             to="/blogs/new"
             onClick={onClose}
@@ -58,6 +67,15 @@ export default function Sidebar({ isOpen, onClose }) {
             <PenLine className="h-4 w-4" />
             <span>New Blog</span>
           </Link>
+
+          <button
+            type="button"
+            onClick={handleCaptureThought}
+            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] px-4 py-2 text-sm font-medium text-[#252720] transition-colors hover:border-[#71816B] hover:bg-[#EFECE4]/60"
+          >
+            <Sparkles className="h-4 w-4 text-[#71816B]" />
+            <span>Capture thought</span>
+          </button>
         </div>
 
         <nav className="mt-6 flex-1 space-y-1 px-3">

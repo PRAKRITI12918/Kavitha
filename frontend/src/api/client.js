@@ -113,13 +113,14 @@ export const apiClient = {
     return request(`/api/blogs/${encodeURIComponent(id)}`, { method: 'DELETE' });
   },
 
-  listThoughts(category) {
-    const query = category && category !== 'ALL' ? `?category=${encodeURIComponent(category)}` : '';
-    return request(`/api/thoughts${query}`, { cache: 'no-store' });
+  listThoughts(category, signal) {
+    const query =
+      category && category !== 'ALL' ? `?category=${encodeURIComponent(category)}` : '';
+    return request(`/api/thoughts${query}`, { signal, cache: 'no-store' });
   },
 
-  listThoughtCategories() {
-    return request('/api/thoughts/categories', { cache: 'no-store' });
+  listThoughtCategories(signal) {
+    return request('/api/thoughts/categories', { signal, cache: 'no-store' });
   },
 
   createThought(data) {
