@@ -41,7 +41,7 @@ public class ThoughtService {
 
         String displayCategory = thoughtRepository
                 .findFirstByCategoryKeyOrderByCreatedAtAscIdAsc(key)
-                .map(Thought::getCategory)
+                .map(thought -> thought.getCategory())
                 .orElse(submittedDisplay);
 
         Thought thought = new Thought();
@@ -62,7 +62,7 @@ public class ThoughtService {
 
         String displayCategory = thoughtRepository
                 .findFirstByCategoryKeyAndIdNotOrderByCreatedAtAscIdAsc(key, id)
-                .map(Thought::getCategory)
+                .map(thought -> thought.getCategory())
                 .orElse(submittedDisplay);
 
         existing.setContent(content);
