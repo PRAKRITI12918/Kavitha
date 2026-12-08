@@ -64,7 +64,7 @@ const TiptapEditor = forwardRef(function TiptapEditor(
       baselineJsonRef.current = JSON.stringify(createdEditor.getJSON());
     },
     onUpdate: ({ editor: updatedEditor, transaction }) => {
-      if (isProgrammaticUpdateRef.current) {
+      if (isProgrammaticUpdateRef.current || !updatedEditor.isEditable) {
         return;
       }
       if (!transaction.docChanged) {
@@ -122,7 +122,7 @@ const TiptapEditor = forwardRef(function TiptapEditor(
 
   return (
     <div className="overflow-hidden rounded-xl border border-[#E6E1D8] bg-[#FCFBF8]">
-      <EditorToolbar editor={editor} />
+      <EditorToolbar editor={editor} disabled={!editable} />
       <EditorContent editor={editor} />
     </div>
   );

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useEditorState } from '@tiptap/react';
 import {
   Bold,
@@ -59,10 +59,17 @@ function ToolbarButton({ onClick, active = false, disabled = false, label, child
   );
 }
 
-export default function EditorToolbar({ editor }) {
+export default function EditorToolbar({ editor, disabled = false }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState('');
+
+  useEffect(() => {
+    if (disabled) {
+      setLinkOpen(false);
+      setLinkError('');
+    }
+  }, [disabled]);
 
   const state = useEditorState({
     editor,
@@ -106,6 +113,7 @@ export default function EditorToolbar({ editor }) {
   }
 
   const openLinkPopover = () => {
+    if (disabled || !editor.isEditable) return;
     setLinkUrl(state.currentLinkHref || '');
     setLinkError('');
     setLinkOpen((prev) => !prev);
@@ -113,6 +121,7 @@ export default function EditorToolbar({ editor }) {
 
   const applyLink = (e) => {
     e.preventDefault();
+    if (disabled || !editor.isEditable) return;
     const { url, error } = validateAndNormalizeLink(linkUrl);
     if (error) {
       setLinkError(error);
@@ -130,6 +139,7 @@ export default function EditorToolbar({ editor }) {
   };
 
   const removeLink = () => {
+    if (disabled || !editor.isEditable) return;
     editor.chain().focus().extendMarkRange('link').unsetLink().run();
     setLinkOpen(false);
     setLinkUrl('');
@@ -142,6 +152,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           active={state.bold}
+          disabled={disabled}
           label="Bold"
         >
           <Bold className="h-4 w-4" />
@@ -150,6 +161,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
           active={state.italic}
+          disabled={disabled}
           label="Italic"
         >
           <Italic className="h-4 w-4" />
@@ -160,6 +172,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
           active={state.h1}
+          disabled={disabled}
           label="Heading 1"
         >
           <Heading1 className="h-4 w-4" />
@@ -168,6 +181,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           active={state.h2}
+          disabled={disabled}
           label="Heading 2"
         >
           <Heading2 className="h-4 w-4" />
@@ -176,6 +190,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           active={state.h3}
+          disabled={disabled}
           label="Heading 3"
         >
           <Heading3 className="h-4 w-4" />
@@ -186,6 +201,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           active={state.bulletList}
+          disabled={disabled}
           label="Bullet list"
         >
           <List className="h-4 w-4" />
@@ -194,6 +210,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           active={state.orderedList}
+          disabled={disabled}
           label="Numbered list"
         >
           <ListOrdered className="h-4 w-4" />
@@ -202,6 +219,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           active={state.blockquote}
+          disabled={disabled}
           label="Blockquote"
         >
           <Quote className="h-4 w-4" />
@@ -210,6 +228,7 @@ export default function EditorToolbar({ editor }) {
         <ToolbarButton
           onClick={openLinkPopover}
           active={state.link || linkOpen}
+          disabled={disabled}
           label="Insert or edit link"
         >
           <LinkIcon className="h-4 w-4" />
@@ -220,7 +239,7 @@ export default function EditorToolbar({ editor }) {
         <button
           type="button"
           onClick={() => editor.chain().focus().undo().run()}
-          disabled={!state.canUndo}
+          disabled={disabled || !state.canUndo}
           aria-label="Undo"
           title="Undo"
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-[#5F6258] transition-colors hover:bg-[#EFECE4] hover:text-[#252720] disabled:cursor-not-allowed disabled:opacity-40"
@@ -231,7 +250,7 @@ export default function EditorToolbar({ editor }) {
         <button
           type="button"
           onClick={() => editor.chain().focus().redo().run()}
-          disabled={!state.canRedo}
+          disabled={disabled || !state.canRedo}
           aria-label="Redo"
           title="Redo"
           className="inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-[#5F6258] transition-colors hover:bg-[#EFECE4] hover:text-[#252720] disabled:cursor-not-allowed disabled:opacity-40"

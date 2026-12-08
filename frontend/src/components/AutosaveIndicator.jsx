@@ -36,6 +36,15 @@ export default function AutosaveIndicator({ status, error, onRetry }) {
     );
   }
 
+  if (status === 'deleted') {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs font-medium text-[#9B4D3F]" role="status">
+        <AlertTriangle className="h-3.5 w-3.5" />
+        <span>Blog deleted — changes not saved</span>
+      </span>
+    );
+  }
+
   return (
     <div className="flex items-center gap-2" role="status">
       <span className="text-xs font-medium text-[#9B4D3F]" title={error || 'Save failed'}>

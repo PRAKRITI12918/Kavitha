@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useBlocker, useLocation, useNavigate, useOutletContext, useParams } from 'react-router';
 import { apiClient, ApiError } from '../api/client.js';
+import { extractPlainText } from '../autosave/AutosaveController.js';
 import { useAutosave } from '../autosave/useAutosave.js';
 import Header from './Header.jsx';
 import LoadingState from './LoadingState.jsx';
 import ErrorState from './ErrorState.jsx';
 import AutosaveIndicator from './AutosaveIndicator.jsx';
 import ConflictBanner from './ConflictBanner.jsx';
+import DeletedBlogBanner from './DeletedBlogBanner.jsx';
 import ConfirmationDialog from './ConfirmationDialog.jsx';
 import TiptapEditor, { EMPTY_TIPTAP_DOC } from './TiptapEditor.jsx';
 
@@ -19,8 +21,22 @@ const STATUS_OPTIONS = [
 export default function BlogEditorPage() {
   const { id } = useParams();
   const location = useLocation();
-  const editorSessionKey =
-    location.state?.editorSessionKey ?? (id === 'new' ? `new:${location.key}` : `blog:${id}`);
+  const activeSessionRef = useRef(null);
+
+  const hasMatchingLocationSession =
+    typeof location.state?.editorSessionKey === 'string' &&
+    location.state?.editorSessionBlogId === id;
+
+  let editorSessionKey;
+  if (hasMatchingLocationSession) {
+    editorSessionKey = location.state.editorSessionKey;
+  } else if (id !== 'new' && activeSessionRef.current?.blogId === id) {
+    editorSessionKey = activeSessionRef.current.sessionKey;
+  } else {
+    editorSessionKey = id === 'new' ? `new:${location.key}` : `blog:${id}`;
+  }
+
+  activeSessionRef.current = { blogId: id, sessionKey: editorSessionKey };
 
   return <BlogEditorSession key={editorSessionKey} routeId={id} sessionKey={editorSessionKey} />;
 }
@@ -33,6 +49,10 @@ function BlogEditorSession({ routeId, sessionKey }) {
   const isNewSession = initialRouteIdRef.current === 'new';
   const activeBlogIdRef = useRef(isNewSession ? null : initialRouteIdRef.current);
   const editorRef = useRef(null);
+
+  const allowNextNavigationPathRef = useRef(null);
+  const isBlockedFlushRef = useRef(false);
+  const blockedNavigationHandledRef = useRef(false);
 
   const [title, setTitle] = useState('');
   const [status, setStatus] = useState('DRAFT');
@@ -49,15 +69,28 @@ function BlogEditorSession({ routeId, sessionKey }) {
   const latestStatusRef = useRef('DRAFT');
   const latestContentRef = useRef(EMPTY_TIPTAP_DOC);
 
-  const handleCreated = useCallback(
-    (saved) => {
-      activeBlogIdRef.current = saved.id;
-      navigate(`/blogs/${saved.id}`, {
+  const syncCreatedUrl = useCallback(
+    (createdId) => {
+      if (!createdId) return;
+      navigate(`/blogs/${createdId}`, {
         replace: true,
-        state: { editorSessionKey: sessionKey },
+        state: {
+          editorSessionKey: sessionKey,
+          editorSessionBlogId: createdId,
+        },
       });
     },
     [navigate, sessionKey]
+  );
+
+  const handleCreated = useCallback(
+    (saved) => {
+      activeBlogIdRef.current = saved.id;
+      if (!isBlockedFlushRef.current) {
+        syncCreatedUrl(saved.id);
+      }
+    },
+    [syncCreatedUrl]
   );
 
   const {
@@ -65,20 +98,27 @@ function BlogEditorSession({ routeId, sessionKey }) {
     resetNew,
     initializeExisting,
     resolveConflictWithRemote,
+    markDeleted,
     recordEdit,
     flush,
+    flushWithOutcome,
     retry,
     hasUnsavedChanges,
+    getLatestSnapshot,
   } = useAutosave({
     onCreated: handleCreated,
   });
+
+  const isDeleted = autosaveState.status === 'deleted';
+  const isConflict = autosaveState.status === 'conflict';
 
   const isDirty =
     autosaveState.editorRevision > autosaveState.lastSavedRevision ||
     autosaveState.status === 'unsaved' ||
     autosaveState.status === 'saving' ||
     autosaveState.status === 'failed' ||
-    autosaveState.status === 'conflict';
+    isConflict ||
+    isDeleted;
 
   const dirtyRef = useRef(false);
   dirtyRef.current = hasUnsavedChanges();
@@ -86,14 +126,25 @@ function BlogEditorSession({ routeId, sessionKey }) {
   const statusRef = useRef(autosaveState.status);
   statusRef.current = autosaveState.status;
 
-  // Block in-app navigation when unsaved changes exist, except the replace transition /blogs/new -> /blogs/{createdId}.
+  const routeIdRef = useRef(routeId);
+  routeIdRef.current = routeId;
+
+  // Block in-app navigation when unsaved changes exist, except explicit recovery/creation transitions.
   const blocker = useBlocker(
     useCallback(
       ({ currentLocation, nextLocation }) => {
-        if (currentLocation.pathname === nextLocation.pathname) {
+        if (
+          allowNextNavigationPathRef.current &&
+          nextLocation.pathname === allowNextNavigationPathRef.current
+        ) {
+          allowNextNavigationPathRef.current = null;
           return false;
         }
-        if (nextLocation.state?.editorSessionKey === sessionKey) {
+        if (
+          nextLocation.state?.editorSessionKey === sessionKey &&
+          nextLocation.state?.editorSessionBlogId &&
+          nextLocation.state.editorSessionBlogId === activeBlogIdRef.current
+        ) {
           return false;
         }
         if (
@@ -101,6 +152,15 @@ function BlogEditorSession({ routeId, sessionKey }) {
           activeBlogIdRef.current &&
           nextLocation.pathname === `/blogs/${activeBlogIdRef.current}`
         ) {
+          return false;
+        }
+        if (currentLocation.pathname === nextLocation.pathname) {
+          if (
+            currentLocation.pathname === '/blogs/new' &&
+            nextLocation.key !== currentLocation.key
+          ) {
+            return dirtyRef.current;
+          }
           return false;
         }
         return dirtyRef.current;
@@ -115,30 +175,57 @@ function BlogEditorSession({ routeId, sessionKey }) {
   // Flush pending save before showing leave warning when blocked.
   useEffect(() => {
     if (blocker.state !== 'blocked') {
+      isBlockedFlushRef.current = false;
+      blockedNavigationHandledRef.current = false;
       setIsFlushingNavigation(false);
       return;
     }
 
-    if (statusRef.current === 'failed' || statusRef.current === 'conflict') {
+    if (blockedNavigationHandledRef.current) {
+      return;
+    }
+
+    if (
+      statusRef.current === 'failed' ||
+      statusRef.current === 'conflict' ||
+      statusRef.current === 'deleted'
+    ) {
       setIsFlushingNavigation(false);
       return;
     }
 
     let cancelled = false;
+    isBlockedFlushRef.current = true;
     setIsFlushingNavigation(true);
 
-    flush().then((savedOk) => {
+    flushWithOutcome().then(({ ok, outcome }) => {
       if (cancelled) return;
+      isBlockedFlushRef.current = false;
       setIsFlushingNavigation(false);
-      if (savedOk && !hasUnsavedChanges()) {
+
+      if (blockedNavigationHandledRef.current) {
+        return;
+      }
+
+      if (ok && outcome === 'saved' && !hasUnsavedChanges()) {
+        blockedNavigationHandledRef.current = true;
         blockerRef.current.proceed();
+        return;
+      }
+
+      if (outcome === 'conflict' || outcome === 'deleted') {
+        blockedNavigationHandledRef.current = true;
+        blockerRef.current.reset();
+        if (routeIdRef.current === 'new' && activeBlogIdRef.current) {
+          syncCreatedUrl(activeBlogIdRef.current);
+        }
       }
     });
 
     return () => {
       cancelled = true;
     };
-  }, [blocker.state, flush, hasUnsavedChanges]);
+  }, [blocker.state, flushWithOutcome, hasUnsavedChanges, syncCreatedUrl]);
 
   // Attach beforeunload only while dirty.
   useEffect(() => {
@@ -180,7 +267,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
     apiClient
       .getBlog(initialId, controller.signal)
       .then((blog) => {
-        if (controller.signal.aborted) return;
+        if (controller.signal.aborted || blog.id !== initialId) return;
         const nextTitle = blog.title || '';
         const nextStatus = blog.status || 'DRAFT';
         const nextDoc = blog.contentJson || EMPTY_TIPTAP_DOC;
@@ -208,6 +295,8 @@ function BlogEditorSession({ routeId, sessionKey }) {
           setLoadError({
             title: 'Blog not found',
             message: 'This blog does not exist or may have been deleted.',
+            actionLabel: 'Back to Library',
+            isNotFound: true,
           });
         } else {
           setLoadError({
@@ -221,6 +310,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
   }, [initializeExisting, resetNew]);
 
   const handleTitleChange = (e) => {
+    if (statusRef.current === 'deleted') return;
     const nextTitle = e.target.value;
     latestTitleRef.current = nextTitle;
     setTitle(nextTitle);
@@ -232,6 +322,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
   };
 
   const handleStatusChange = (e) => {
+    if (statusRef.current === 'deleted') return;
     const nextStatus = e.target.value;
     latestStatusRef.current = nextStatus;
     setStatus(nextStatus);
@@ -247,6 +338,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
 
   const handleEditorChange = useCallback(
     (nextJson) => {
+      if (statusRef.current === 'deleted') return;
       latestContentRef.current = nextJson;
       setContentJson(nextJson);
       recordEdit({
@@ -259,15 +351,33 @@ function BlogEditorSession({ routeId, sessionKey }) {
   );
 
   const handleCopyMyText = useCallback(async () => {
-    const plain = editorRef.current?.getText() || '';
-    const combined = [latestTitleRef.current.trim(), plain].filter(Boolean).join('\n\n');
+    const snapshot = getLatestSnapshot();
+    const rawTitle = snapshot ? snapshot.title : latestTitleRef.current;
+    const plainBody = snapshot
+      ? extractPlainText(snapshot.contentJson)
+      : editorRef.current?.getText() || '';
+    const combined = [rawTitle.trim(), plainBody].filter(Boolean).join('\n\n');
+
+    if (!navigator?.clipboard?.writeText) {
+      return false;
+    }
+
     try {
       await navigator.clipboard.writeText(combined);
       return true;
     } catch {
       return false;
     }
-  }, []);
+  }, [getLatestSnapshot]);
+
+  const handleBackToLibrary = useCallback(() => {
+    allowNextNavigationPathRef.current = '/blogs';
+    try {
+      navigate('/blogs');
+    } finally {
+      allowNextNavigationPathRef.current = null;
+    }
+  }, [navigate]);
 
   const handleConfirmLoadLatest = async () => {
     const targetId = autosaveState.blogId || (routeId !== 'new' ? routeId : null);
@@ -297,12 +407,19 @@ function BlogEditorSession({ routeId, sessionKey }) {
       });
       setConfirmLoadLatestOpen(false);
     } catch (err) {
-      setConflictLoadError(err?.message || 'Failed to load the latest version.');
+      if (err instanceof ApiError && err.isNotFound) {
+        setConfirmLoadLatestOpen(false);
+        setConflictLoadError('');
+        markDeleted(err.message || 'This blog was deleted elsewhere.');
+      } else {
+        setConflictLoadError(err?.message || 'Failed to load the latest version.');
+      }
     } finally {
       setLoadingRemote(false);
     }
   };
 
+  const showConflictLoadDialog = confirmLoadLatestOpen && !isDeleted;
   const showLeaveDialog = blocker.state === 'blocked' && !isFlushingNavigation;
 
   return (
@@ -327,7 +444,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
               id="blog-status"
               value={status}
               onChange={handleStatusChange}
-              disabled={loading || Boolean(loadError)}
+              disabled={loading || Boolean(loadError) || isDeleted}
               className="rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] px-3 py-1.5 text-sm font-medium text-[#252720] transition-colors hover:border-[#71816B] disabled:opacity-50"
             >
               {STATUS_OPTIONS.map((opt) => (
@@ -348,10 +465,18 @@ function BlogEditorSession({ routeId, sessionKey }) {
             title={loadError.title}
             message={loadError.message}
             onRetry={() => navigate('/blogs')}
+            retryLabel={loadError.actionLabel}
           />
         ) : (
           <div className="space-y-5">
-            {autosaveState.status === 'conflict' && (
+            {isDeleted && (
+              <DeletedBlogBanner
+                onCopyMyText={handleCopyMyText}
+                onBackToLibrary={handleBackToLibrary}
+              />
+            )}
+
+            {isConflict && (
               <div className="space-y-2">
                 <ConflictBanner
                   currentVersion={autosaveState.conflictDetails?.currentVersion}
@@ -369,6 +494,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
               type="text"
               value={title}
               onChange={handleTitleChange}
+              readOnly={isDeleted}
               maxLength={200}
               placeholder="Untitled"
               aria-label="Blog title"
@@ -378,13 +504,14 @@ function BlogEditorSession({ routeId, sessionKey }) {
               ref={editorRef}
               initialContent={contentJson}
               onUserChange={handleEditorChange}
+              editable={!isDeleted}
             />
           </div>
         )}
       </main>
 
       <ConfirmationDialog
-        open={confirmLoadLatestOpen}
+        open={showConflictLoadDialog}
         title="Load latest saved version?"
         message="This will replace your current title, status, and editor text with the newer version from the server. Any unsaved local edits will be lost."
         confirmLabel="Load latest version"
@@ -402,8 +529,21 @@ function BlogEditorSession({ routeId, sessionKey }) {
         confirmLabel="Leave page"
         cancelLabel="Stay and keep editing"
         destructive
-        onConfirm={() => blocker.proceed()}
-        onCancel={() => blocker.reset()}
+        onConfirm={() => {
+          if (!blockedNavigationHandledRef.current) {
+            blockedNavigationHandledRef.current = true;
+            blocker.proceed();
+          }
+        }}
+        onCancel={() => {
+          if (!blockedNavigationHandledRef.current) {
+            blockedNavigationHandledRef.current = true;
+            blocker.reset();
+            if (routeIdRef.current === 'new' && activeBlogIdRef.current) {
+              syncCreatedUrl(activeBlogIdRef.current);
+            }
+          }
+        }}
       />
     </div>
   );

@@ -1,21 +1,35 @@
-function extractTextFromNode(node) {
+const BLOCK_CONTAINER_TYPES = new Set([
+  'doc',
+  'blockquote',
+  'bulletList',
+  'orderedList',
+  'listItem',
+]);
+
+export function extractPlainText(node) {
   if (!node || typeof node !== 'object') {
     return '';
   }
   if (node.type === 'text' && typeof node.text === 'string') {
     return node.text;
   }
+  if (node.type === 'hardBreak') {
+    return '\n';
+  }
   if (!Array.isArray(node.content)) {
     return '';
   }
-  return node.content.map(extractTextFromNode).join('');
+  if (BLOCK_CONTAINER_TYPES.has(node.type)) {
+    return node.content.map(extractPlainText).join('\n');
+  }
+  return node.content.map(extractPlainText).join('');
 }
 
 export function hasNonEmptyContent(contentJson) {
   if (!contentJson || typeof contentJson !== 'object') {
     return false;
   }
-  return extractTextFromNode(contentJson).trim().length > 0;
+  return extractPlainText(contentJson).trim().length > 0;
 }
 
 export class AutosaveController {
@@ -31,6 +45,7 @@ export class AutosaveController {
   #timerId = null;
   #epoch = 0;
   #inFlightPromise = null;
+  #lastFlushOutcome = null;
 
   #state = {
     editorRevision: 0,
@@ -71,8 +86,19 @@ export class AutosaveController {
     return { ...this.#state };
   }
 
+  getLatestSnapshot() {
+    return this.#state.latestSnapshot ? { ...this.#state.latestSnapshot } : null;
+  }
+
+  getLastFlushOutcome() {
+    return this.#lastFlushOutcome;
+  }
+
   hasUnsavedChanges() {
     const { editorRevision, lastSavedRevision, status, blogId, latestSnapshot } = this.#state;
+    if (status === 'deleted') {
+      return true;
+    }
     if (blogId === null && !this.#isMeaningful(latestSnapshot)) {
       return false;
     }
@@ -89,6 +115,7 @@ export class AutosaveController {
     this.#clearTimer();
     this.#epoch += 1;
     this.#inFlightPromise = null;
+    this.#lastFlushOutcome = null;
     this.#state = {
       editorRevision: 0,
       lastSavedRevision: 0,
@@ -107,6 +134,7 @@ export class AutosaveController {
     this.#clearTimer();
     this.#epoch += 1;
     this.#inFlightPromise = null;
+    this.#lastFlushOutcome = null;
     this.#state = {
       editorRevision: 0,
       lastSavedRevision: 0,
@@ -125,6 +153,24 @@ export class AutosaveController {
     this.initializeExisting({ blogId, serverVersion, snapshot });
   }
 
+  markDeleted(errorMessage = 'This blog was deleted elsewhere.') {
+    if (this.#state.status === 'deleted') {
+      return;
+    }
+    this.#clearTimer();
+    this.#epoch += 1;
+    this.#inFlightPromise = null;
+    this.#lastFlushOutcome = 'deleted';
+    this.#state = {
+      ...this.#state,
+      inFlight: false,
+      status: 'deleted',
+      error: errorMessage || 'This blog was deleted elsewhere.',
+      conflictDetails: null,
+    };
+    this.#notify();
+  }
+
   recordEdit(snapshot, options = {}) {
     const { immediate = false } = options;
     const nextRevision = this.#state.editorRevision + 1;
@@ -141,7 +187,7 @@ export class AutosaveController {
       latestSnapshot: nextSnapshot,
     };
 
-    if (this.#state.status === 'conflict') {
+    if (this.#state.status === 'conflict' || this.#state.status === 'deleted') {
       this.#notify();
       return;
     }
@@ -188,10 +234,21 @@ export class AutosaveController {
   }
 
   async flush() {
+    const { ok } = await this.flushWithOutcome();
+    return ok;
+  }
+
+  async flushWithOutcome() {
     this.#clearTimer();
 
+    if (this.#state.status === 'deleted') {
+      this.#lastFlushOutcome = 'deleted';
+      return { ok: false, outcome: 'deleted' };
+    }
+
     if (this.#state.status === 'conflict') {
-      return false;
+      this.#lastFlushOutcome = 'conflict';
+      return { ok: false, outcome: 'conflict' };
     }
 
     if (this.#state.inFlight && this.#inFlightPromise) {
@@ -202,11 +259,13 @@ export class AutosaveController {
       this.#state.editorRevision <= this.#state.lastSavedRevision &&
       this.#state.status !== 'failed'
     ) {
-      return true;
+      this.#lastFlushOutcome = 'saved';
+      return { ok: true, outcome: 'saved' };
     }
 
     if (!this.#state.latestSnapshot) {
-      return true;
+      this.#lastFlushOutcome = 'saved';
+      return { ok: true, outcome: 'saved' };
     }
 
     if (this.#state.blogId === null && !this.#isMeaningful(this.#state.latestSnapshot)) {
@@ -216,8 +275,9 @@ export class AutosaveController {
         status: 'idle',
         error: null,
       };
+      this.#lastFlushOutcome = 'saved';
       this.#notify();
-      return true;
+      return { ok: true, outcome: 'saved' };
     }
 
     this.#inFlightPromise = this.#runSaveLoop();
@@ -229,7 +289,7 @@ export class AutosaveController {
   }
 
   async retry() {
-    if (this.#state.status === 'conflict') {
+    if (this.#state.status === 'conflict' || this.#state.status === 'deleted') {
       return false;
     }
     return this.flush();
@@ -246,15 +306,17 @@ export class AutosaveController {
 
     while (true) {
       if (this.#epoch !== callEpoch) {
-        return false;
+        return { ok: false, outcome: this.#outcomeForCurrentStatus() };
       }
 
       const snapshotToSave = this.#state.latestSnapshot;
       if (!snapshotToSave) {
-        return true;
+        this.#lastFlushOutcome = 'saved';
+        return { ok: true, outcome: 'saved' };
       }
 
-      const isCreate = this.#state.blogId === null;
+      const expectedBlogId = this.#state.blogId;
+      const isCreate = expectedBlogId === null;
       if (isCreate && !this.#isMeaningful(snapshotToSave)) {
         this.#state = {
           ...this.#state,
@@ -263,8 +325,9 @@ export class AutosaveController {
           status: 'idle',
           error: null,
         };
+        this.#lastFlushOutcome = 'saved';
         this.#notify();
-        return true;
+        return { ok: true, outcome: 'saved' };
       }
 
       this.#state = {
@@ -278,15 +341,15 @@ export class AutosaveController {
       try {
         const saved = await this.#saveFn({
           mode: isCreate ? 'create' : 'update',
-          blogId: this.#state.blogId,
+          blogId: expectedBlogId,
           expectedVersion: this.#state.serverVersion,
           title: snapshotToSave.title,
           contentJson: snapshotToSave.contentJson,
           status: snapshotToSave.status,
         });
 
-        if (this.#epoch !== callEpoch) {
-          return false;
+        if (this.#epoch !== callEpoch || this.#state.blogId !== expectedBlogId) {
+          return { ok: false, outcome: this.#outcomeForCurrentStatus() };
         }
 
         const nextLastSaved = Math.max(this.#state.lastSavedRevision, snapshotToSave.revision);
@@ -309,15 +372,17 @@ export class AutosaveController {
         }
 
         if (!hasPendingNewerEdits) {
-          return true;
+          this.#lastFlushOutcome = 'saved';
+          return { ok: true, outcome: 'saved' };
         }
       } catch (err) {
-        if (this.#epoch !== callEpoch) {
-          return false;
+        if (this.#epoch !== callEpoch || this.#state.blogId !== expectedBlogId) {
+          return { ok: false, outcome: this.#outcomeForCurrentStatus() };
         }
 
         if (err?.status === 409 || err?.isConflict) {
           this.#clearTimer();
+          this.#lastFlushOutcome = 'conflict';
           this.#state = {
             ...this.#state,
             inFlight: false,
@@ -327,9 +392,15 @@ export class AutosaveController {
           };
           this.#notify();
           this.#onConflict?.(err);
-          return false;
+          return { ok: false, outcome: 'conflict' };
         }
 
+        if (err?.status === 404 || err?.isNotFound) {
+          this.markDeleted(err?.message || 'This blog was deleted elsewhere.');
+          return { ok: false, outcome: 'deleted' };
+        }
+
+        this.#lastFlushOutcome = 'failed';
         this.#state = {
           ...this.#state,
           inFlight: false,
@@ -337,9 +408,15 @@ export class AutosaveController {
           error: err?.message || 'Failed to save changes.',
         };
         this.#notify();
-        return false;
+        return { ok: false, outcome: 'failed' };
       }
     }
+  }
+
+  #outcomeForCurrentStatus() {
+    if (this.#state.status === 'deleted') return 'deleted';
+    if (this.#state.status === 'conflict') return 'conflict';
+    return 'failed';
   }
 
   #isMeaningful(snapshot) {

@@ -200,4 +200,184 @@ describe('AutosaveController', () => {
     expect(controller.getState().status).toBe('idle');
     expect(controller.hasUnsavedChanges()).toBe(false);
   });
+
+  it('transitions to terminal deleted state on PUT 404, keeps snapshot, notifies once, and sends no more saves', async () => {
+    const notFoundErr = Object.assign(new Error('Blog not found: b1'), {
+      status: 404,
+      isNotFound: true,
+    });
+    const saveFn = vi.fn().mockRejectedValue(notFoundErr);
+    const onChange = vi.fn();
+
+    const controller = new AutosaveController({ saveFn, onChange, debounceMs: 1500 });
+    controller.initializeExisting({
+      blogId: 'b1',
+      serverVersion: 1,
+      snapshot: { title: 'Test title', contentJson: makeDoc('Initial body'), status: 'DRAFT' },
+    });
+    onChange.mockClear();
+
+    controller.recordEdit({
+      title: 'Test title',
+      contentJson: makeDoc('Edited body'),
+      status: 'DRAFT',
+    });
+    await vi.advanceTimersByTimeAsync(1500);
+
+    expect(saveFn).toHaveBeenCalledTimes(1);
+    expect(controller.getState().status).toBe('deleted');
+    expect(controller.hasUnsavedChanges()).toBe(true);
+    expect(controller.getLatestSnapshot()).toEqual({
+      title: 'Test title',
+      contentJson: makeDoc('Edited body'),
+      status: 'DRAFT',
+      revision: 1,
+    });
+
+    const deletedNotifications = onChange.mock.calls.filter(
+      ([state]) => state.status === 'deleted'
+    );
+    expect(deletedNotifications).toHaveLength(1);
+
+    // Calling markDeleted twice is a no-op with no extra notification
+    controller.markDeleted('Duplicate');
+    expect(onChange.mock.calls.filter(([state]) => state.status === 'deleted')).toHaveLength(1);
+
+    // Further edits, timers, flush, and retry send zero further requests
+    controller.recordEdit({
+      title: 'Test title after delete',
+      contentJson: makeDoc('Still typed'),
+      status: 'DRAFT',
+    });
+    await vi.advanceTimersByTimeAsync(5000);
+
+    const flushBool = await controller.flush();
+    const flushDetailed = await controller.flushWithOutcome();
+    const retryResult = await controller.retry();
+
+    expect(flushBool).toBe(false);
+    expect(flushDetailed).toEqual({ ok: false, outcome: 'deleted' });
+    expect(retryResult).toBe(false);
+    expect(saveFn).toHaveBeenCalledTimes(1);
+    expect(controller.hasUnsavedChanges()).toBe(true);
+    expect(controller.getLatestSnapshot()?.title).toBe('Test title after delete');
+  });
+
+  it('preserves text typed while an in-flight PUT fails with 404', async () => {
+    let rejectSave;
+    const saveFn = vi.fn().mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          rejectSave = reject;
+        })
+    );
+
+    const controller = new AutosaveController({ saveFn, debounceMs: 1500 });
+    controller.initializeExisting({
+      blogId: 'b1',
+      serverVersion: 1,
+      snapshot: { title: 'Test title', contentJson: makeDoc('Start'), status: 'DRAFT' },
+    });
+
+    controller.recordEdit({
+      title: 'Test title',
+      contentJson: makeDoc('First draft'),
+      status: 'DRAFT',
+    });
+    vi.advanceTimersByTime(1500);
+    expect(saveFn).toHaveBeenCalledTimes(1);
+
+    // Typed while PUT is in flight
+    controller.recordEdit({
+      title: 'Test title updated',
+      contentJson: makeDoc('Typed during flight'),
+      status: 'DRAFT',
+    });
+
+    rejectSave(Object.assign(new Error('Blog not found: b1'), { status: 404, isNotFound: true }));
+    await vi.runAllTicks();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(controller.getState().status).toBe('deleted');
+    expect(controller.getLatestSnapshot()).toEqual({
+      title: 'Test title updated',
+      contentJson: makeDoc('Typed during flight'),
+      status: 'DRAFT',
+      revision: 2,
+    });
+    expect(saveFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('transitions from conflict to deleted via markDeleted (GET 404 path) identically', async () => {
+    const conflictErr = Object.assign(new Error('Conflict'), {
+      status: 409,
+      isConflict: true,
+      details: { currentVersion: 5 },
+    });
+    const saveFn = vi.fn().mockRejectedValue(conflictErr);
+    const onChange = vi.fn();
+
+    const controller = new AutosaveController({ saveFn, onChange, debounceMs: 1500 });
+    controller.initializeExisting({
+      blogId: 'b1',
+      serverVersion: 4,
+      snapshot: { title: 'Test title', contentJson: makeDoc('Base'), status: 'DRAFT' },
+    });
+
+    controller.recordEdit({
+      title: 'Test title',
+      contentJson: makeDoc('Local conflict text'),
+      status: 'DRAFT',
+    });
+    await vi.advanceTimersByTimeAsync(1500);
+    expect(controller.getState().status).toBe('conflict');
+
+    onChange.mockClear();
+    controller.markDeleted('Blog not found: b1');
+
+    expect(controller.getState().status).toBe('deleted');
+    expect(controller.getState().conflictDetails).toBeNull();
+    expect(controller.hasUnsavedChanges()).toBe(true);
+    expect(controller.getLatestSnapshot()?.contentJson).toEqual(makeDoc('Local conflict text'));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(await controller.flushWithOutcome()).toEqual({ ok: false, outcome: 'deleted' });
+    expect(saveFn).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps 500/network failures retryable and transitions to deleted if retry gets 404', async () => {
+    const serverErr = Object.assign(new Error('Server error'), { status: 500, isServerError: true });
+    const notFoundErr = Object.assign(new Error('Blog not found: b1'), {
+      status: 404,
+      isNotFound: true,
+    });
+    const saveFn = vi
+      .fn()
+      .mockRejectedValueOnce(serverErr)
+      .mockRejectedValueOnce(notFoundErr);
+
+    const controller = new AutosaveController({ saveFn, debounceMs: 1500 });
+    controller.initializeExisting({
+      blogId: 'b1',
+      serverVersion: 1,
+      snapshot: { title: 'Test title', contentJson: makeDoc('Init'), status: 'DRAFT' },
+    });
+
+    controller.recordEdit({
+      title: 'Test title',
+      contentJson: makeDoc('Test body'),
+      status: 'DRAFT',
+    });
+    await vi.advanceTimersByTimeAsync(1500);
+
+    expect(controller.getState().status).toBe('failed');
+    expect(controller.hasUnsavedChanges()).toBe(true);
+
+    const retryOutcome = await controller.retry();
+    expect(retryOutcome).toBe(false);
+    expect(saveFn).toHaveBeenCalledTimes(2);
+    expect(controller.getState().status).toBe('deleted');
+    expect(await controller.retry()).toBe(false);
+    expect(saveFn).toHaveBeenCalledTimes(2);
+  });
 });

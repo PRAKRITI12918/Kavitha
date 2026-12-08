@@ -52,22 +52,31 @@ export function useAutosave({ onCreated, onConflict }) {
     controllerRef.current.resolveConflictWithRemote(params);
   }, []);
 
+  const markDeleted = useCallback((errorMessage) => {
+    controllerRef.current.markDeleted(errorMessage);
+  }, []);
+
   const recordEdit = useCallback((snapshot, options) => {
     controllerRef.current.recordEdit(snapshot, options);
   }, []);
 
   const flush = useCallback(() => controllerRef.current.flush(), []);
+  const flushWithOutcome = useCallback(() => controllerRef.current.flushWithOutcome(), []);
   const retry = useCallback(() => controllerRef.current.retry(), []);
   const hasUnsavedChanges = useCallback(() => controllerRef.current.hasUnsavedChanges(), []);
+  const getLatestSnapshot = useCallback(() => controllerRef.current.getLatestSnapshot(), []);
 
   return {
     autosaveState: state,
     resetNew,
     initializeExisting,
     resolveConflictWithRemote,
+    markDeleted,
     recordEdit,
     flush,
+    flushWithOutcome,
     retry,
     hasUnsavedChanges,
+    getLatestSnapshot,
   };
 }

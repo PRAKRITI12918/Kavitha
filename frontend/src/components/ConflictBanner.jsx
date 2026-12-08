@@ -7,13 +7,15 @@ export default function ConflictBanner({
   onRequestLoadLatest,
   onCopyMyText,
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copyStatus, setCopyStatus] = useState('idle');
 
   const handleCopy = async () => {
     const ok = await onCopyMyText();
     if (ok) {
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
+      setCopyStatus('copied');
+      window.setTimeout(() => setCopyStatus((prev) => (prev === 'copied' ? 'idle' : prev)), 2500);
+    } else {
+      setCopyStatus('failed');
     }
   };
 
@@ -34,6 +36,15 @@ export default function ConflictBanner({
               {typeof currentVersion === 'number' ? ` (v${currentVersion})` : ''} exists on the
               server. Copy your text first or load the latest saved version.
             </p>
+            <div className="sr-only" aria-live="polite">
+              {copyStatus === 'copied' ? 'Copied your text to clipboard.' : ''}
+            </div>
+            {copyStatus === 'failed' && (
+              <p className="mt-1.5 text-xs font-medium text-[#9B4D3F]">
+                Could not copy automatically. Select your title and body text below and copy
+                manually (Ctrl+C or Cmd+C).
+              </p>
+            )}
           </div>
         </div>
 
@@ -43,7 +54,7 @@ export default function ConflictBanner({
             onClick={handleCopy}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] px-3 py-1.5 text-xs font-medium text-[#252720] transition-colors hover:bg-[#EFECE4]"
           >
-            {copied ? (
+            {copyStatus === 'copied' ? (
               <>
                 <Check className="h-3.5 w-3.5 text-[#55664F]" />
                 <span>Copied</span>
