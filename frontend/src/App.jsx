@@ -5,6 +5,7 @@ import Dashboard from './components/Dashboard.jsx';
 import BlogLibrary from './components/BlogLibrary.jsx';
 import BlogEditorPage from './components/BlogEditorPage.jsx';
 import ThoughtPage from './components/ThoughtPage.jsx';
+import SettingsPage from './components/SettingsPage.jsx';
 
 const router = createBrowserRouter([
   {
@@ -15,6 +16,7 @@ const router = createBrowserRouter([
       { path: 'blogs', element: <BlogLibrary /> },
       { path: 'blogs/:id', element: <BlogEditorPage /> },
       { path: 'thoughts', element: <ThoughtPage /> },
+      { path: 'settings', element: <SettingsPage /> },
     ],
   },
 ]);

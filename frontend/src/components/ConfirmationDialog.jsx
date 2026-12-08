@@ -8,6 +8,7 @@ export default function ConfirmationDialog({
   cancelLabel = 'Cancel',
   destructive = false,
   busy = false,
+  confirmDisabled = false,
   onConfirm,
   onCancel,
 }) {
@@ -68,7 +69,7 @@ export default function ConfirmationDialog({
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || confirmDisabled}
             onClick={onConfirm}
             className={`rounded-lg px-4 py-2 text-sm font-medium text-[#FCFBF8] transition-colors disabled:opacity-50 ${
               destructive

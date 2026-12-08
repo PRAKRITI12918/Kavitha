@@ -1,10 +1,11 @@
 import { NavLink, Link, useNavigate } from 'react-router';
-import { Feather, LayoutDashboard, BookOpen, Lightbulb, PenLine, Sparkles, X } from 'lucide-react';
+import { Feather, LayoutDashboard, BookOpen, Lightbulb, PenLine, Settings, Sparkles, X } from 'lucide-react';
 
 const navItems = [
   { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
   { to: '/blogs', label: 'Writing Library', icon: BookOpen },
   { to: '/thoughts', label: 'Thoughts', icon: Lightbulb },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function Sidebar({ isOpen, onClose }) {

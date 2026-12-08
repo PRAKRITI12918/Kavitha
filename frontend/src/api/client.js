@@ -138,4 +138,12 @@ export const apiClient = {
   getDashboardSummary(signal) {
     return request('/api/dashboard/summary', { signal, cache: 'no-store' });
   },
+
+  getPreferences(signal) {
+    return request('/api/preferences', { signal, cache: 'no-store' });
+  },
+
+  updatePreferences(data) {
+    return request('/api/preferences', { method: 'PUT', body: data });
+  },
 };
