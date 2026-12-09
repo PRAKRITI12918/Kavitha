@@ -49,6 +49,8 @@ function BlogEditorSession({ routeId, sessionKey }) {
   const isNewSession = initialRouteIdRef.current === 'new';
   const activeBlogIdRef = useRef(isNewSession ? null : initialRouteIdRef.current);
   const editorRef = useRef(null);
+  const loadCounterRef = useRef(0);
+  const loadControllerRef = useRef(null);
 
   const allowNextNavigationPathRef = useRef(null);
   const isBlockedFlushRef = useRef(false);
@@ -252,22 +254,31 @@ function BlogEditorSession({ routeId, sessionKey }) {
     return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
   }, [flush, hasUnsavedChanges]);
 
-  // Initialize session once per mounted editorSessionKey.
-  useEffect(() => {
+  const loadInitialBlog = useCallback(() => {
     const initialId = initialRouteIdRef.current;
     if (initialId === 'new') {
       resetNew();
       return;
     }
 
+    const requestId = ++loadCounterRef.current;
+    loadControllerRef.current?.abort();
     const controller = new AbortController();
+    loadControllerRef.current = controller;
+
     setLoading(true);
     setLoadError(null);
 
     apiClient
       .getBlog(initialId, controller.signal)
       .then((blog) => {
-        if (controller.signal.aborted || blog.id !== initialId) return;
+        if (
+          controller.signal.aborted ||
+          requestId !== loadCounterRef.current ||
+          blog.id !== initialId
+        ) {
+          return;
+        }
         const nextTitle = blog.title || '';
         const nextStatus = blog.status || 'DRAFT';
         const nextDoc = blog.contentJson || EMPTY_TIPTAP_DOC;
@@ -287,7 +298,11 @@ function BlogEditorSession({ routeId, sessionKey }) {
         setLoading(false);
       })
       .catch((err) => {
-        if (err?.name === 'AbortError' || controller.signal.aborted) {
+        if (
+          err?.name === 'AbortError' ||
+          controller.signal.aborted ||
+          requestId !== loadCounterRef.current
+        ) {
           return;
         }
         setLoading(false);
@@ -302,12 +317,19 @@ function BlogEditorSession({ routeId, sessionKey }) {
           setLoadError({
             title: 'Unable to load blog',
             message: err?.message || 'Could not retrieve this document.',
+            isNotFound: false,
           });
         }
       });
-
-    return () => controller.abort();
   }, [initializeExisting, resetNew]);
+
+  // Initialize session once per mounted editorSessionKey.
+  useEffect(() => {
+    loadInitialBlog();
+    return () => {
+      loadControllerRef.current?.abort();
+    };
+  }, [loadInitialBlog]);
 
   const handleTitleChange = (e) => {
     if (statusRef.current === 'deleted') return;
@@ -464,7 +486,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
           <ErrorState
             title={loadError.title}
             message={loadError.message}
-            onRetry={() => navigate('/blogs')}
+            onRetry={loadError.isNotFound ? () => navigate('/blogs') : loadInitialBlog}
             retryLabel={loadError.actionLabel}
           />
         ) : (

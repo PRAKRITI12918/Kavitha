@@ -800,4 +800,39 @@ describe('BlogEditorPage', () => {
     expect(screen.getByLabelText('Blog content editor')).toHaveValue('Remote body');
     expect(screen.getByLabelText('Blog status')).toHaveValue('PUBLISHED');
   });
+
+  it('11. transient initial GET 500 error retries getBlog on Try again and recovers without leaving editor', async () => {
+    const user = userEvent.setup();
+    let getCount = 0;
+
+    globalThis.fetch = vi.fn((url, init = {}) => {
+      const method = init.method || 'GET';
+      if (url === '/api/blogs/blog-1' && method === 'GET') {
+        getCount += 1;
+        if (getCount === 1) {
+          return Promise.resolve(
+            jsonResponse({ status: 500, message: 'Database unavailable', details: {} }, 500)
+          );
+        }
+        return Promise.resolve(
+          jsonResponse(makeBlog({ title: 'Recovered title', body: 'Recovered body' }))
+        );
+      }
+      return Promise.reject(new Error(`Unexpected: ${method} ${url}`));
+    });
+
+    const { router } = renderEditorApp(['/blogs/blog-1']);
+
+    expect(await screen.findByText('Unable to load blog')).toBeInTheDocument();
+    expect(screen.getByText('Database unavailable')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Back to Library/i })).not.toBeInTheDocument();
+
+    const retryBtn = screen.getByRole('button', { name: /Try again/i });
+    await user.click(retryBtn);
+
+    expect(await screen.findByLabelText('Blog title')).toHaveValue('Recovered title');
+    expect(screen.getByLabelText('Blog content editor')).toHaveValue('Recovered body');
+    expect(router.state.location.pathname).toBe('/blogs/blog-1');
+    expect(getCount).toBe(2);
+  });
 });
