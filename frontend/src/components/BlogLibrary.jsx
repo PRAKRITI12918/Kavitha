@@ -161,7 +161,7 @@ export default function BlogLibrary() {
         actions={
           <Link
             to="/blogs/new"
-            className="inline-flex items-center gap-2 rounded-lg bg-[#71816B] px-3.5 py-2 text-sm font-medium text-[#FCFBF8] transition-colors hover:bg-[#5E6D58]"
+            className="kavitha-btn-primary inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium"
           >
             <PenLine className="h-4 w-4" />
             <span>New blog</span>
@@ -169,7 +169,7 @@ export default function BlogLibrary() {
         }
       />
 
-      <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
+      <main className="kavitha-page-enter mx-auto max-w-5xl px-5 py-8 sm:px-8">
         <div className="sr-only" aria-live="polite">
           {liveAnnouncement}
         </div>
@@ -190,10 +190,10 @@ export default function BlogLibrary() {
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => selectFilter(filter.value)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-sm transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-1.5 text-sm transition-all duration-150 ${
                   isActive
-                    ? 'border-[#252720] bg-[#252720] font-semibold text-[#FCFBF8]'
-                    : 'border-[#E6E1D8] bg-[#FCFBF8] font-medium text-[#5F6258] hover:border-[#71816B] hover:text-[#252720]'
+                    ? 'border-[#BD0000] bg-[#FEF2F2] font-semibold text-[#BD0000]'
+                    : 'border-[#E5E5E5] bg-[#FFFFFF] font-medium text-[#0A0A0A] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]'
                 }`}
               >
                 {isActive && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -208,8 +208,8 @@ export default function BlogLibrary() {
             role={deleteNotice.type === 'error' ? 'alert' : 'status'}
             className={`mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
               deleteNotice.type === 'error'
-                ? 'border-[#D8B4AC] bg-[#FDF7F5] text-[#9B4D3F]'
-                : 'border-[#E6E1D8] bg-[#FCFBF8] text-[#5F6258]'
+                ? 'border-[#FECACA] bg-[#FEF2F2] text-[#BD0000]'
+                : 'border-[#E5E5E5] bg-[#FFFFFF] text-[#0A0A0A]'
             }`}
           >
             <span>{deleteNotice.message}</span>
@@ -219,7 +219,7 @@ export default function BlogLibrary() {
                   type="button"
                   disabled={deletingId !== null}
                   onClick={() => performDelete(deleteNotice.retryTarget)}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-[#D8B4AC] bg-[#FCFBF8] px-2.5 py-1 text-xs font-medium text-[#9B4D3F] hover:bg-[#F9EAE6] disabled:opacity-50"
+                  className="kavitha-btn-secondary inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[#BD0000] disabled:opacity-50"
                 >
                   <RefreshCw className="h-3 w-3" />
                   <span>Retry</span>
@@ -254,7 +254,7 @@ export default function BlogLibrary() {
               action={
                 <Link
                   to="/blogs/new"
-                  className="inline-flex items-center gap-2 rounded-lg bg-[#71816B] px-4 py-2 text-sm font-medium text-[#FCFBF8] transition-colors hover:bg-[#5E6D58]"
+                  className="kavitha-btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   <PenLine className="h-4 w-4" />
                   <span>Write your first blog</span>
@@ -269,7 +269,7 @@ export default function BlogLibrary() {
                 <button
                   type="button"
                   onClick={() => selectFilter('ALL')}
-                  className="inline-flex items-center rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] px-4 py-2 text-sm font-medium text-[#252720] transition-colors hover:bg-[#EFECE4]"
+                  className="kavitha-btn-secondary inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium"
                 >
                   Show all blogs
                 </button>

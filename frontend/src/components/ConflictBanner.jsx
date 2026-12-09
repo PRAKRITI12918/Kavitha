@@ -22,16 +22,16 @@ export default function ConflictBanner({
   return (
     <div
       role="alert"
-      className="rounded-xl border border-[#D8B4AC] bg-[#FDF7F5] px-5 py-4 text-[#252720]"
+      className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-5 py-4 text-[#0A0A0A]"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#9B4D3F]" strokeWidth={1.8} />
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#BD0000]" strokeWidth={1.85} />
           <div>
-            <h2 className="font-serif text-base font-semibold text-[#252720]">
+            <h2 className="font-serif text-base font-semibold text-[#0A0A0A]">
               This document changed elsewhere
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[#5F6258]">
+            <p className="mt-1 text-sm leading-relaxed text-[#4A4A4F]">
               Autosave is paused to protect your edits. A newer version
               {typeof currentVersion === 'number' ? ` (v${currentVersion})` : ''} exists on the
               server. Copy your text first or load the latest saved version.
@@ -40,7 +40,7 @@ export default function ConflictBanner({
               {copyStatus === 'copied' ? 'Copied your text to clipboard.' : ''}
             </div>
             {copyStatus === 'failed' && (
-              <p className="mt-1.5 text-xs font-medium text-[#9B4D3F]">
+              <p className="mt-1.5 text-xs font-medium text-[#BD0000]">
                 Could not copy automatically. Select your title and body text below and copy
                 manually (Ctrl+C or Cmd+C).
               </p>
@@ -52,11 +52,11 @@ export default function ConflictBanner({
           <button
             type="button"
             onClick={handleCopy}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] px-3 py-1.5 text-xs font-medium text-[#252720] transition-colors hover:bg-[#EFECE4]"
+            className="kavitha-btn-secondary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium"
           >
             {copyStatus === 'copied' ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#55664F]" />
+                <Check className="h-3.5 w-3.5 text-[#BD0000]" />
                 <span>Copied</span>
               </>
             ) : (
@@ -71,7 +71,7 @@ export default function ConflictBanner({
             type="button"
             disabled={loadingRemote}
             onClick={onRequestLoadLatest}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#9B4D3F] px-3 py-1.5 text-xs font-medium text-[#FCFBF8] transition-colors hover:bg-[#823E32] disabled:opacity-50"
+            className="kavitha-btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loadingRemote ? 'animate-spin' : ''}`} />
             <span>{loadingRemote ? 'Loading…' : 'Load latest version'}</span>

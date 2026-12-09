@@ -467,7 +467,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
               value={status}
               onChange={handleStatusChange}
               disabled={loading || Boolean(loadError) || isDeleted}
-              className="rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] px-3 py-1.5 text-sm font-medium text-[#252720] transition-colors hover:border-[#71816B] disabled:opacity-50"
+              className="kavitha-input rounded-lg px-3 py-1.5 text-sm font-medium disabled:opacity-50"
             >
               {STATUS_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -479,7 +479,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
         }
       />
 
-      <main className="mx-auto max-w-[74ch] px-5 py-8 sm:px-8">
+      <main className="kavitha-page-enter mx-auto max-w-[74ch] px-5 py-8 sm:px-8">
         {loading ? (
           <LoadingState label="Opening your document…" />
         ) : loadError ? (
@@ -507,7 +507,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
                   onCopyMyText={handleCopyMyText}
                 />
                 {conflictLoadError && (
-                  <p className="text-xs text-[#9B4D3F]">{conflictLoadError}</p>
+                  <p className="text-xs font-medium text-[#BD0000]">{conflictLoadError}</p>
                 )}
               </div>
             )}
@@ -520,7 +520,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
               maxLength={200}
               placeholder="Untitled"
               aria-label="Blog title"
-              className="w-full border-0 bg-transparent font-serif text-3xl font-semibold tracking-tight text-[#252720] placeholder:text-[#9A988E] focus:outline-none sm:text-4xl"
+              className="w-full border-0 bg-transparent font-serif text-3xl font-semibold tracking-tight text-[#0A0A0A] placeholder:text-[#71717A] focus:outline-none sm:text-4xl"
             />
             <TiptapEditor
               ref={editorRef}

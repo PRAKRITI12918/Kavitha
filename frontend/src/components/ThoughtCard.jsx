@@ -88,12 +88,12 @@ export default function ThoughtCard({
 
   if (editing) {
     return (
-      <article className="rounded-xl border border-[#71816B] bg-[#FCFBF8] p-5">
+      <article className="rounded-xl border border-[#BD0000] bg-[#FFFFFF] p-5 shadow-[0_4px_14px_-4px_rgba(10,10,10,0.08)]">
         <form onSubmit={handleSave} onKeyDown={handleEditKeyDown} className="space-y-3.5">
           <div>
             <label
               htmlFor={`edit-thought-content-${thought.id}`}
-              className="block text-xs font-medium text-[#5F6258]"
+              className="block text-xs font-medium text-[#4A4A4F]"
             >
               Edit thought
             </label>
@@ -106,16 +106,16 @@ export default function ThoughtCard({
               }}
               rows={3}
               autoFocus
-              className="mt-1.5 w-full resize-y rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-3 py-2 text-sm leading-relaxed text-[#252720] focus:border-[#71816B] focus:outline-none"
+              className="kavitha-input mt-1.5 w-full resize-y rounded-lg px-3 py-2 text-sm leading-relaxed"
             />
             <div className="mt-1 flex items-center justify-between text-xs">
-              <span className="text-[#5F6258]">Esc to cancel · Ctrl+Enter to save</span>
-              <span className={isContentOverLimit ? 'font-medium text-[#9B4D3F]' : 'text-[#5F6258]'}>
+              <span className="text-[#71717A]">Esc to cancel · Ctrl+Enter to save</span>
+              <span className={isContentOverLimit ? 'font-semibold text-[#BD0000]' : 'text-[#71717A]'}>
                 {contentLength.toLocaleString()} / 10,000
               </span>
             </div>
             {isContentOverLimit && (
-              <p role="alert" className="mt-1 text-xs font-medium text-[#9B4D3F]">
+              <p role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
                 Thought exceeds the 10,000 character limit.
               </p>
             )}
@@ -125,7 +125,7 @@ export default function ThoughtCard({
             <div className="min-w-0 flex-1 sm:max-w-xs">
               <label
                 htmlFor={`edit-thought-category-${thought.id}`}
-                className="block text-xs font-medium text-[#5F6258]"
+                className="block text-xs font-medium text-[#4A4A4F]"
               >
                 Category
               </label>
@@ -139,10 +139,10 @@ export default function ThoughtCard({
                   if (editError) setEditError('');
                 }}
                 placeholder="General"
-                className="mt-1 w-full rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-3 py-1.5 text-sm text-[#252720] focus:border-[#71816B] focus:outline-none"
+                className="kavitha-input mt-1 w-full rounded-lg px-3 py-1.5 text-sm"
               />
               {isCategoryOverLimit && (
-                <p role="alert" className="mt-1 text-xs font-medium text-[#9B4D3F]">
+                <p role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
                   Category must be 60 characters or fewer.
                 </p>
               )}
@@ -153,7 +153,7 @@ export default function ThoughtCard({
                 type="button"
                 disabled={saving}
                 onClick={cancelEdit}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-3 py-1.5 text-xs font-medium text-[#5F6258] hover:bg-[#EFECE4] hover:text-[#252720] disabled:opacity-50"
+                className="kavitha-btn-secondary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50"
               >
                 <X className="h-3.5 w-3.5" />
                 <span>Cancel</span>
@@ -161,7 +161,7 @@ export default function ThoughtCard({
               <button
                 type="submit"
                 disabled={!canSave}
-                className="inline-flex items-center gap-1 rounded-lg bg-[#71816B] px-3 py-1.5 text-xs font-medium text-[#FCFBF8] hover:bg-[#5E6D58] disabled:cursor-not-allowed disabled:opacity-45"
+                className="kavitha-btn-primary inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-medium disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {saving ? (
                   <>
@@ -179,7 +179,7 @@ export default function ThoughtCard({
           </div>
 
           {editError && (
-            <p role="alert" className="text-xs font-medium text-[#9B4D3F]">
+            <p role="alert" className="text-xs font-medium text-[#BD0000]">
               {editError}
             </p>
           )}
@@ -189,20 +189,20 @@ export default function ThoughtCard({
   }
 
   return (
-    <article className="rounded-xl border border-[#E6E1D8] bg-[#FCFBF8] p-5 transition-colors hover:border-[#71816B]/50">
+    <article className="kavitha-card rounded-xl p-5 transition-all duration-150 hover:border-[#D4D4D8] hover:shadow-[0_4px_14px_-4px_rgba(10,10,10,0.06)]">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-[#E6E1D8] bg-[#EFECE4] px-2.5 py-0.5 text-xs font-medium text-[#4E5148]">
+          <span className="inline-flex items-center rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-medium text-[#0A0A0A]">
             {thought.category}
           </span>
           <time
             dateTime={iso}
             title={full || undefined}
-            className="text-xs text-[#5F6258]"
+            className="text-xs text-[#71717A]"
           >
             {relative}
           </time>
-          {edited && <span className="text-xs italic text-[#5F6258]">Edited</span>}
+          {edited && <span className="text-xs italic text-[#71717A]">Edited</span>}
         </div>
 
         <div className="flex shrink-0 items-center gap-1">
@@ -213,7 +213,7 @@ export default function ThoughtCard({
             onClick={beginEdit}
             aria-label={`Edit thought ${shortLabel}`}
             title="Edit thought"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5F6258] transition-colors hover:bg-[#EFECE4] hover:text-[#252720] disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4A4A4F] transition-colors hover:bg-[#FAFAFA] hover:text-[#0A0A0A] disabled:opacity-40"
           >
             <Pencil className="h-3.5 w-3.5" />
           </button>
@@ -224,14 +224,14 @@ export default function ThoughtCard({
             onClick={() => onRequestDelete(thought)}
             aria-label={`Delete thought ${shortLabel}`}
             title="Delete thought"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#5F6258] transition-colors hover:bg-[#FDF7F5] hover:text-[#9B4D3F] disabled:opacity-40"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#4A4A4F] transition-colors hover:bg-[#FEF2F2] hover:text-[#BD0000] disabled:opacity-40"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </div>
 
-      <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-[#252720]">
+      <p className="mt-3 whitespace-pre-wrap break-words text-[15px] leading-relaxed text-[#0A0A0A]">
         {thought.content}
       </p>
     </article>

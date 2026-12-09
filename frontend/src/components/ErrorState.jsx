@@ -8,19 +8,19 @@ export default function ErrorState({
 }) {
   return (
     <div
-      className="rounded-xl border border-[#D8B4AC] bg-[#FDF7F5] px-6 py-8 text-center"
+      className="rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-6 py-8 text-center shadow-[0_1px_2px_rgba(10,10,10,0.03)]"
       role="alert"
     >
-      <AlertCircle className="mx-auto h-6 w-6 text-[#9B4D3F]" strokeWidth={1.75} />
-      <h2 className="mt-3 font-serif text-lg font-medium text-[#252720]">{title}</h2>
-      <p className="mx-auto mt-1 max-w-md text-sm text-[#5F6258]">{message}</p>
+      <AlertCircle className="mx-auto h-6 w-6 text-[#BD0000]" strokeWidth={1.85} />
+      <h2 className="mt-3 font-serif text-lg font-semibold text-[#0A0A0A]">{title}</h2>
+      <p className="mx-auto mt-1 max-w-md text-sm text-[#4A4A4F]">{message}</p>
       {onRetry && (
         <button
           type="button"
           onClick={onRetry}
-          className="mt-5 inline-flex items-center gap-2 rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] px-4 py-2 text-sm font-medium text-[#252720] transition-colors hover:bg-[#EFECE4]"
+          className="kavitha-btn-secondary mt-5 inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
         >
-          <RefreshCw className="h-3.5 w-3.5" />
+          <RefreshCw className="h-3.5 w-3.5 text-[#BD0000]" />
           <span>{retryLabel}</span>
         </button>
       )}

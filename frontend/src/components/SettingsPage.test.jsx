@@ -174,7 +174,7 @@ describe('SettingsPage', () => {
     expect(instructionsInput).toHaveValue(longText);
     const counter = screen.getByTestId('instructions-counter');
     expect(counter).toHaveTextContent('1001 / 1000');
-    expect(counter.className).toContain('text-[#9B4D3F]');
+    expect(counter.className).toContain('text-[#BD0000]');
     expect(screen.getByText(/Custom instructions must be at most 1000 characters/i)).toBeInTheDocument();
     expect(saveButton).toBeDisabled();
 
@@ -259,7 +259,8 @@ describe('SettingsPage', () => {
 
     const settingsLink = await screen.findByRole('link', { name: /^Settings$/i });
     expect(settingsLink).toHaveAttribute('href', '/settings');
-    expect(settingsLink.className).toContain('bg-[#EFECE4]');
+    expect(settingsLink.className).toContain('text-[#BD0000]');
+    expect(settingsLink.className).toContain('bg-[#FEF2F2]');
 
     // Clean state: beforeunload does not cancel event.
     const cleanUnloadEvent = new Event('beforeunload', { cancelable: true });

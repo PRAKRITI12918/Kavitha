@@ -26,10 +26,10 @@ export default function ThoughtFilters({
         type="button"
         aria-pressed={isAllActive}
         onClick={() => onSelectCategory(null)}
-        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-all duration-150 ${
           isAllActive
-            ? 'border-[#252720] bg-[#252720] font-semibold text-[#FCFBF8]'
-            : 'border-[#E6E1D8] bg-[#FCFBF8] font-medium text-[#5F6258] hover:border-[#71816B] hover:text-[#252720]'
+            ? 'border-[#BD0000] bg-[#FEF2F2] font-semibold text-[#BD0000]'
+            : 'border-[#E5E5E5] bg-[#FFFFFF] font-medium text-[#0A0A0A] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]'
         }`}
       >
         {isAllActive && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -49,10 +49,10 @@ export default function ThoughtFilters({
             type="button"
             aria-pressed={isActive}
             onClick={() => onSelectCategory(item.category)}
-            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-colors ${
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm transition-all duration-150 ${
               isActive
-                ? 'border-[#252720] bg-[#252720] font-semibold text-[#FCFBF8]'
-                : 'border-[#E6E1D8] bg-[#FCFBF8] font-medium text-[#5F6258] hover:border-[#71816B] hover:text-[#252720]'
+                ? 'border-[#BD0000] bg-[#FEF2F2] font-semibold text-[#BD0000]'
+                : 'border-[#E5E5E5] bg-[#FFFFFF] font-medium text-[#0A0A0A] hover:border-[#D4D4D8] hover:bg-[#FAFAFA]'
             }`}
           >
             {isActive && <Check className="h-3.5 w-3.5" aria-hidden="true" />}

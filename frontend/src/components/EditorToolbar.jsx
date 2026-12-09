@@ -50,8 +50,8 @@ function ToolbarButton({ onClick, active = false, disabled = false, label, child
       title={label}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         active
-          ? 'bg-[#71816B] text-[#FCFBF8]'
-          : 'text-[#5F6258] hover:bg-[#EFECE4] hover:text-[#252720]'
+          ? 'bg-[#BD0000] text-[#FFFFFF]'
+          : 'text-[#4A4A4F] hover:bg-[#F4F4F5] hover:text-[#0A0A0A]'
       }`}
     >
       {children}
@@ -147,7 +147,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
   };
 
   return (
-    <div className="border-b border-[#E6E1D8] bg-[#FCFBF8] px-3 py-2">
+    <div className="border-b border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2">
       <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Formatting toolbar">
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
@@ -167,7 +167,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
           <Italic className="h-4 w-4" />
         </ToolbarButton>
 
-        <span className="mx-1 h-5 w-px bg-[#E6E1D8]" aria-hidden="true" />
+        <span className="mx-1 h-5 w-px bg-[#E5E5E5]" aria-hidden="true" />
 
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
@@ -196,7 +196,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
           <Heading3 className="h-4 w-4" />
         </ToolbarButton>
 
-        <span className="mx-1 h-5 w-px bg-[#E6E1D8]" aria-hidden="true" />
+        <span className="mx-1 h-5 w-px bg-[#E5E5E5]" aria-hidden="true" />
 
         <ToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -234,7 +234,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
           <LinkIcon className="h-4 w-4" />
         </ToolbarButton>
 
-        <span className="mx-1 h-5 w-px bg-[#E6E1D8]" aria-hidden="true" />
+        <span className="mx-1 h-5 w-px bg-[#E5E5E5]" aria-hidden="true" />
 
         <button
           type="button"
@@ -242,7 +242,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
           disabled={disabled || !state.canUndo}
           aria-label="Undo"
           title="Undo"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-[#5F6258] transition-colors hover:bg-[#EFECE4] hover:text-[#252720] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-[#4A4A4F] transition-colors hover:bg-[#F4F4F5] hover:text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Undo2 className="h-4 w-4" />
         </button>
@@ -253,14 +253,14 @@ export default function EditorToolbar({ editor, disabled = false }) {
           disabled={disabled || !state.canRedo}
           aria-label="Redo"
           title="Redo"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-[#5F6258] transition-colors hover:bg-[#EFECE4] hover:text-[#252720] disabled:cursor-not-allowed disabled:opacity-40"
+          className="inline-flex h-8 w-8 items-center justify-center rounded-md text-sm text-[#4A4A4F] transition-colors hover:bg-[#F4F4F5] hover:text-[#0A0A0A] disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Redo2 className="h-4 w-4" />
         </button>
       </div>
 
       {linkOpen && (
-        <form onSubmit={applyLink} className="mt-2 border-t border-[#E6E1D8] pt-2">
+        <form onSubmit={applyLink} className="mt-2 border-t border-[#E5E5E5] pt-2">
           <div className="flex flex-wrap items-center gap-2">
             <input
               type="text"
@@ -272,12 +272,12 @@ export default function EditorToolbar({ editor, disabled = false }) {
               placeholder="https://example.com or mailto:name@example.com"
               aria-label="Link URL"
               autoFocus
-              className="min-w-0 flex-1 rounded-md border border-[#E6E1D8] bg-[#F7F5F0] px-2.5 py-1.5 text-xs text-[#252720] placeholder:text-[#9A988E]"
+              className="kavitha-input min-w-0 flex-1 rounded-md px-2.5 py-1.5 text-xs"
             />
             <button
               type="submit"
               aria-label="Apply link"
-              className="inline-flex items-center gap-1 rounded-md bg-[#71816B] px-2.5 py-1.5 text-xs font-medium text-[#FCFBF8] hover:bg-[#5E6D58]"
+              className="kavitha-btn-primary inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium"
             >
               <Check className="h-3.5 w-3.5" />
               <span>Apply</span>
@@ -287,7 +287,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
                 type="button"
                 onClick={removeLink}
                 aria-label="Remove link"
-                className="inline-flex items-center gap-1 rounded-md border border-[#E6E1D8] bg-[#F7F5F0] px-2.5 py-1.5 text-xs font-medium text-[#5F6258] hover:bg-[#EFECE4] hover:text-[#252720]"
+                className="kavitha-btn-secondary inline-flex items-center gap-1 rounded-md px-2.5 py-1.5 text-xs font-medium"
               >
                 <Unlink className="h-3.5 w-3.5" />
                 <span>Unlink</span>
@@ -300,12 +300,12 @@ export default function EditorToolbar({ editor, disabled = false }) {
                 setLinkError('');
               }}
               aria-label="Cancel link editing"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#5F6258] hover:bg-[#EFECE4] hover:text-[#252720]"
+              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#4A4A4F] transition-colors hover:bg-[#F4F4F5] hover:text-[#0A0A0A]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          {linkError && <p className="mt-1.5 text-xs text-[#9B4D3F]">{linkError}</p>}
+          {linkError && <p className="mt-1.5 text-xs font-medium text-[#BD0000]">{linkError}</p>}
         </form>
       )}
     </div>

@@ -28,18 +28,18 @@ function SettingsSkeleton() {
       role="status"
       aria-live="polite"
       aria-label="Loading writing preferences"
-      className="space-y-6 rounded-xl border border-[#E6E1D8] bg-[#FCFBF8] p-5 sm:p-7"
+      className="kavitha-card space-y-6 rounded-xl p-5 sm:p-7"
     >
       <span className="sr-only">Loading writing preferences…</span>
       {Array.from({ length: 3 }).map((_, idx) => (
         <div key={idx} className="animate-pulse space-y-2">
-          <div className="h-4 w-32 rounded bg-[#EFECE4]" />
-          <div className={`${idx === 2 ? 'h-28' : 'h-10'} w-full rounded-lg bg-[#EFECE4]/80`} />
+          <div className="h-4 w-32 rounded bg-[#F4F4F5]" />
+          <div className={`${idx === 2 ? 'h-28' : 'h-10'} w-full rounded-lg bg-[#FAFAFA]`} />
         </div>
       ))}
-      <div className="flex animate-pulse gap-3 border-t border-[#E6E1D8]/70 pt-5">
-        <div className="h-9 w-28 rounded-lg bg-[#EFECE4]" />
-        <div className="h-9 w-32 rounded-lg bg-[#EFECE4]/80" />
+      <div className="flex animate-pulse gap-3 border-t border-[#E5E5E5] pt-5">
+        <div className="h-9 w-28 rounded-lg bg-[#F4F4F5]" />
+        <div className="h-9 w-32 rounded-lg bg-[#FAFAFA]" />
       </div>
     </div>
   );
@@ -243,7 +243,7 @@ export default function SettingsPage() {
         onMenuClick={openMobileNav}
       />
 
-      <main className="mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
+      <main className="kavitha-page-enter mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
         <div className="sr-only" role="status" aria-live="polite">
           {liveAnnouncement}
         </div>
@@ -260,19 +260,19 @@ export default function SettingsPage() {
           <form
             onSubmit={handleSave}
             noValidate
-            className="space-y-6 rounded-xl border border-[#E6E1D8] bg-[#FCFBF8] p-5 sm:p-7"
+            className="kavitha-card space-y-6 rounded-xl border-l-2 border-l-[#BD0000] p-5 sm:p-7"
           >
-            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E6E1D8]/80 pb-4">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-[#E5E5E5] pb-4">
               <div>
-                <h2 className="font-serif text-lg font-semibold text-[#252720]">
+                <h2 className="font-serif text-lg font-semibold text-[#0A0A0A]">
                   Writing Preferences
                 </h2>
-                <p className="mt-1 text-sm text-[#5F6258]">
+                <p className="mt-1 text-sm text-[#4A4A4F]">
                   Set your default tone, style, and custom instructions for future drafts.
                 </p>
               </div>
               {formattedUpdatedAt && (
-                <p className="text-xs text-[#5F6258]">
+                <p className="text-xs text-[#71717A]">
                   Last updated{' '}
                   <time dateTime={formattedUpdatedAt.iso} title={formattedUpdatedAt.full}>
                     {formattedUpdatedAt.relative}
@@ -284,7 +284,7 @@ export default function SettingsPage() {
             {saveError && (
               <div
                 role="alert"
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#D8B4AC] bg-[#FDF7F5] px-4 py-3 text-sm text-[#9B4D3F]"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3 text-sm text-[#BD0000]"
               >
                 <span>{saveError}</span>
                 <div className="flex items-center gap-2">
@@ -292,7 +292,7 @@ export default function SettingsPage() {
                     type="button"
                     disabled={saving || !isDirty || !isValid}
                     onClick={handleSave}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-[#D8B4AC] bg-[#FCFBF8] px-2.5 py-1 text-xs font-medium text-[#9B4D3F] hover:bg-[#F9EAE6] disabled:opacity-50"
+                    className="kavitha-btn-secondary inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium text-[#BD0000] disabled:opacity-50"
                   >
                     <RefreshCw className="h-3 w-3" />
                     <span>Retry</span>
@@ -310,13 +310,16 @@ export default function SettingsPage() {
             )}
 
             {statusMessage && !saveError && (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E6E1D8] bg-[#F7F5F0] px-4 py-3 text-sm text-[#252720]">
-                <span>{statusMessage}</span>
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E5E5] bg-[#FAFAFA] px-4 py-3 text-sm text-[#0A0A0A]">
+                <span className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#BD0000]" aria-hidden="true" />
+                  <span>{statusMessage}</span>
+                </span>
                 <button
                   type="button"
                   onClick={() => setStatusMessage('')}
                   aria-label="Dismiss status message"
-                  className="rounded-md p-1 text-[#5F6258] hover:text-[#252720]"
+                  className="rounded-md p-1 text-[#4A4A4F] hover:text-[#0A0A0A]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -327,7 +330,7 @@ export default function SettingsPage() {
               <div>
                 <label
                   htmlFor="pref-default-tone"
-                  className="block text-sm font-medium text-[#252720]"
+                  className="block text-sm font-medium text-[#0A0A0A]"
                 >
                   Default tone
                 </label>
@@ -336,7 +339,7 @@ export default function SettingsPage() {
                   value={draft.defaultTone}
                   onChange={handleFieldChange('defaultTone')}
                   disabled={saving}
-                  className="mt-1.5 w-full rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-3 py-2 text-sm text-[#252720] transition-colors focus:border-[#71816B] disabled:opacity-60"
+                  className="kavitha-input mt-1.5 w-full rounded-lg px-3 py-2 text-sm disabled:opacity-60"
                 >
                   {toneOptions.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -349,7 +352,7 @@ export default function SettingsPage() {
               <div>
                 <label
                   htmlFor="pref-writing-style"
-                  className="block text-sm font-medium text-[#252720]"
+                  className="block text-sm font-medium text-[#0A0A0A]"
                 >
                   Writing style
                 </label>
@@ -358,7 +361,7 @@ export default function SettingsPage() {
                   value={draft.writingStyle}
                   onChange={handleFieldChange('writingStyle')}
                   disabled={saving}
-                  className="mt-1.5 w-full rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-3 py-2 text-sm text-[#252720] transition-colors focus:border-[#71816B] disabled:opacity-60"
+                  className="kavitha-input mt-1.5 w-full rounded-lg px-3 py-2 text-sm disabled:opacity-60"
                 >
                   {styleOptions.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -373,7 +376,7 @@ export default function SettingsPage() {
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <label
                   htmlFor="pref-custom-instructions"
-                  className="block text-sm font-medium text-[#252720]"
+                  className="block text-sm font-medium text-[#0A0A0A]"
                 >
                   Custom instructions
                 </label>
@@ -381,8 +384,8 @@ export default function SettingsPage() {
                   data-testid="instructions-counter"
                   className={`text-xs tabular-nums ${
                     instructionsCount > MAX_INSTRUCTIONS_LENGTH
-                      ? 'font-medium text-[#9B4D3F]'
-                      : 'text-[#5F6258]'
+                      ? 'font-semibold text-[#BD0000]'
+                      : 'text-[#71717A]'
                   }`}
                 >
                   {instructionsCount} / {MAX_INSTRUCTIONS_LENGTH}
@@ -397,26 +400,26 @@ export default function SettingsPage() {
                 aria-invalid={Boolean(instructionsError)}
                 aria-describedby={instructionsError ? 'pref-instructions-error' : undefined}
                 placeholder="Optional plain-text guidance (e.g., prefer concrete examples, avoid jargon)."
-                className={`mt-1.5 w-full rounded-lg border bg-[#F7F5F0] px-3 py-2.5 text-sm leading-relaxed text-[#252720] placeholder:text-[#9A988E] transition-colors focus:border-[#71816B] disabled:opacity-60 ${
-                  instructionsError ? 'border-[#9B4D3F]' : 'border-[#E6E1D8]'
+                className={`kavitha-input mt-1.5 w-full rounded-lg px-3 py-2.5 text-sm leading-relaxed disabled:opacity-60 ${
+                  instructionsError ? '!border-[#BD0000]' : ''
                 }`}
               />
               {instructionsError && (
                 <p
                   id="pref-instructions-error"
                   role="alert"
-                  className="mt-1.5 text-xs text-[#9B4D3F]"
+                  className="mt-1.5 text-xs font-medium text-[#BD0000]"
                 >
                   {instructionsError}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-[#E6E1D8]/80 pt-5">
+            <div className="flex flex-wrap items-center gap-3 border-t border-[#E5E5E5] pt-5">
               <button
                 type="submit"
                 disabled={!isDirty || !isValid || saving}
-                className="inline-flex items-center justify-center rounded-lg bg-[#71816B] px-4 py-2 text-sm font-medium text-[#FCFBF8] transition-colors hover:bg-[#5E6D58] disabled:cursor-not-allowed disabled:opacity-50"
+                className="kavitha-btn-primary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-45"
               >
                 {saving ? 'Saving…' : 'Save changes'}
               </button>
@@ -424,7 +427,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleDiscard}
                 disabled={saving || !hasRawEdits}
-                className="inline-flex items-center justify-center rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-4 py-2 text-sm font-medium text-[#252720] transition-colors hover:bg-[#EFECE4] disabled:cursor-not-allowed disabled:opacity-50"
+                className="kavitha-btn-secondary inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-45"
               >
                 Discard changes
               </button>

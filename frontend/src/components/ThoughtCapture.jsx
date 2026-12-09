@@ -91,13 +91,13 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
   return (
     <section
       aria-label="Capture thought"
-      className="rounded-xl border border-[#E6E1D8] bg-[#FCFBF8] p-5"
+      className="kavitha-card rounded-xl border-l-2 border-l-[#BD0000] p-5"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label
             htmlFor="thought-capture-content"
-            className="block text-xs font-medium uppercase tracking-wider text-[#5F6258]"
+            className="block text-xs font-semibold uppercase tracking-wider text-[#4A4A4F]"
           >
             Capture a thought
           </label>
@@ -113,24 +113,24 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
             autoFocus
             rows={3}
             placeholder="Jot down an observation, spark, or question…"
-            className="mt-2 w-full resize-y rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-3.5 py-2.5 text-sm leading-relaxed text-[#252720] placeholder:text-[#9A988E] focus:border-[#71816B] focus:outline-none"
+            className="kavitha-input mt-2 w-full resize-y rounded-lg px-3.5 py-2.5 text-sm leading-relaxed"
           />
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[#5F6258]">Press Ctrl+Enter (or Cmd+Enter) to save</span>
+            <span className="text-[#71717A]">Press Ctrl+Enter (or Cmd+Enter) to save</span>
             <span
               className={
                 isContentOverLimit
-                  ? 'font-medium text-[#9B4D3F]'
+                  ? 'font-semibold text-[#BD0000]'
                   : contentLength >= 9000
-                  ? 'font-medium text-[#7B5E34]'
-                  : 'text-[#5F6258]'
+                  ? 'font-medium text-[#0A0A0A]'
+                  : 'text-[#71717A]'
               }
             >
               {contentLength.toLocaleString()} / 10,000
             </span>
           </div>
           {isContentOverLimit && (
-            <p role="alert" className="mt-1 text-xs font-medium text-[#9B4D3F]">
+            <p role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
               Thought exceeds the 10,000 character limit. Trim it before saving.
             </p>
           )}
@@ -140,7 +140,7 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
           <div className="min-w-0 flex-1 sm:max-w-xs">
             <label
               htmlFor="thought-capture-category"
-              className="block text-xs font-medium text-[#5F6258]"
+              className="block text-xs font-medium text-[#4A4A4F]"
             >
               Category
             </label>
@@ -156,7 +156,7 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
               }}
               onKeyDown={handleKeyDown}
               placeholder="General"
-              className="mt-1 w-full rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-3 py-2 text-sm text-[#252720] placeholder:text-[#9A988E] focus:border-[#71816B] focus:outline-none"
+              className="kavitha-input mt-1 w-full rounded-lg px-3 py-2 text-sm"
             />
             <datalist id="thought-category-suggestions">
               {suggestions.map((item) => (
@@ -164,7 +164,7 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
               ))}
             </datalist>
             {isCategoryOverLimit && (
-              <p role="alert" className="mt-1 text-xs font-medium text-[#9B4D3F]">
+              <p role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
                 Category must be 60 characters or fewer.
               </p>
             )}
@@ -175,14 +175,14 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
               type="button"
               onClick={handleClear}
               disabled={saving || content.length === 0}
-              className="rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-3.5 py-2 text-sm font-medium text-[#5F6258] transition-colors hover:bg-[#EFECE4] hover:text-[#252720] disabled:cursor-not-allowed disabled:opacity-45"
+              className="kavitha-btn-secondary rounded-lg px-3.5 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-45"
             >
               Clear
             </button>
             <button
               type="submit"
               disabled={!canSave}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#71816B] px-4 py-2 text-sm font-medium text-[#FCFBF8] transition-colors hover:bg-[#5E6D58] disabled:cursor-not-allowed disabled:opacity-45"
+              className="kavitha-btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-45"
             >
               {saving ? (
                 <>
@@ -200,7 +200,7 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
         </div>
 
         {error && (
-          <p role="alert" className="text-xs font-medium text-[#9B4D3F]">
+          <p role="alert" className="text-xs font-medium text-[#BD0000]">
             {error}
           </p>
         )}

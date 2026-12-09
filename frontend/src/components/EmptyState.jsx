@@ -1,14 +1,18 @@
 export default function EmptyState({ icon: Icon, title, description, action }) {
   return (
-    <div className="rounded-xl border border-dashed border-[#E6E1D8] bg-[#FCFBF8]/60 px-6 py-14 text-center">
+    <div className="rounded-xl border border-dashed border-[#D4D4D8] bg-[#FFFFFF] px-6 py-14 text-center shadow-[0_1px_2px_rgba(10,10,10,0.03)]">
       {Icon && (
-        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#E6E1D8] bg-[#F7F5F0] text-[#71816B]">
-          <Icon className="h-5 w-5" strokeWidth={1.6} />
+        <div className="relative mx-auto flex h-12 w-12 items-center justify-center rounded-full border border-[#E5E5E5] bg-[#FAFAFA] text-[#0A0A0A]">
+          <Icon className="h-5 w-5" strokeWidth={1.65} />
+          <span
+            className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full border-2 border-[#FFFFFF] bg-[#BD0000]"
+            aria-hidden="true"
+          />
         </div>
       )}
-      <h2 className="mt-4 font-serif text-lg font-medium text-[#252720]">{title}</h2>
+      <h2 className="mt-4 font-serif text-lg font-semibold text-[#0A0A0A]">{title}</h2>
       {description && (
-        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#5F6258]">
+        <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-[#4A4A4F]">
           {description}
         </p>
       )}

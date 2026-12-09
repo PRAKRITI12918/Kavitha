@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import StudioLayout from './components/StudioLayout.jsx';
 import Dashboard from './components/Dashboard.jsx';
 import LazyRoute from './components/LazyRoute.jsx';
+import SplashScreen from './components/SplashScreen.jsx';
 
 export const loadBlogLibrary = () => import('./components/BlogLibrary.jsx');
 export const loadBlogEditorPage = () => import('./components/BlogEditorPage.jsx');
@@ -32,5 +34,14 @@ export const appRoutes = [
 const router = createBrowserRouter(appRoutes);
 
 export default function App() {
-  return <RouterProvider router={router} />;
+  const [splashDone, setSplashDone] = useState(false);
+
+  return (
+    <>
+      <div inert={!splashDone ? true : undefined}>
+        <RouterProvider router={router} />
+      </div>
+      {!splashDone && <SplashScreen onComplete={() => setSplashDone(true)} />}
+    </>
+  );
 }
