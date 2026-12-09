@@ -7,7 +7,7 @@ import BlogEditorPage from './components/BlogEditorPage.jsx';
 import ThoughtPage from './components/ThoughtPage.jsx';
 import SettingsPage from './components/SettingsPage.jsx';
 
-const router = createBrowserRouter([
+export const appRoutes = [
   {
     path: '/',
     element: <StudioLayout />,
@@ -19,7 +19,9 @@ const router = createBrowserRouter([
       { path: 'settings', element: <SettingsPage /> },
     ],
   },
-]);
+];
+
+const router = createBrowserRouter(appRoutes);
 
 export default function App() {
   return <RouterProvider router={router} />;
