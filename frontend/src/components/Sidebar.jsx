@@ -1,5 +1,9 @@
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, useNavigate } from 'react-router';
-import { Feather, LayoutDashboard, BookOpen, Lightbulb, PenLine, Settings, Sparkles, X } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Lightbulb, PenLine, Settings, Sparkles, X } from 'lucide-react';
+import logoExtractedSrc from '../assets/splash/logo-1-extracted.png';
+
+export const SIDEBAR_DRAWER_ID = 'studio-primary-sidebar';
 
 const navItems = [
   { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
@@ -8,10 +12,163 @@ const navItems = [
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
 
-export default function Sidebar({ isOpen, onClose }) {
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  '[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+function getFocusableElements(container) {
+  if (!container) return [];
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+    (el) => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true'
+  );
+}
+
+function getIsDesktop() {
+  if (typeof window === 'undefined') return true;
+  if (typeof window.matchMedia === 'function') {
+    return window.matchMedia('(min-width: 1024px)').matches;
+  }
+  return window.innerWidth >= 1024;
+}
+
+export default function Sidebar({
+  id = SIDEBAR_DRAWER_ID,
+  isOpen,
+  onClose,
+  returnFocusRef,
+}) {
   const navigate = useNavigate();
+  const [isDesktop, setIsDesktop] = useState(getIsDesktop);
+
+  const asideRef = useRef(null);
+  const closeButtonRef = useRef(null);
+  const previousFocusRef = useRef(null);
+  const wasMobileOpenRef = useRef(false);
+  const skipRestoreOnCloseRef = useRef(false);
+  const onCloseRef = useRef(onClose);
+  const returnFocusRefValue = useRef(returnFocusRef);
+
+  onCloseRef.current = onClose;
+  returnFocusRefValue.current = returnFocusRef;
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      setIsDesktop(getIsDesktop());
+      return;
+    }
+
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const syncViewport = () => setIsDesktop(mediaQuery.matches);
+    syncViewport();
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', syncViewport);
+      return () => mediaQuery.removeEventListener('change', syncViewport);
+    }
+
+    mediaQuery.addListener?.(syncViewport);
+    return () => mediaQuery.removeListener?.(syncViewport);
+  }, []);
+
+  const isMobileOpen = !isDesktop && Boolean(isOpen);
+  const isMobileDrawerClosed = !isDesktop && !isOpen;
+  const hiddenTabIndex = isMobileDrawerClosed ? -1 : undefined;
+
+  useEffect(() => {
+    if (isMobileOpen) {
+      if (!wasMobileOpenRef.current) {
+        wasMobileOpenRef.current = true;
+        skipRestoreOnCloseRef.current = false;
+        previousFocusRef.current =
+          returnFocusRefValue.current?.current || document.activeElement;
+      }
+
+      const initialTarget =
+        (closeButtonRef.current && !closeButtonRef.current.disabled && closeButtonRef.current) ||
+        getFocusableElements(asideRef.current)[0] ||
+        asideRef.current;
+      initialTarget?.focus();
+
+      const handleKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          if (document.querySelector('[role="dialog"][aria-modal="true"]')) {
+            return;
+          }
+          e.preventDefault();
+          skipRestoreOnCloseRef.current = false;
+          onCloseRef.current?.();
+          return;
+        }
+
+        if (e.key === 'Tab') {
+          const container = asideRef.current;
+          const focusables = getFocusableElements(container);
+          if (focusables.length === 0) {
+            e.preventDefault();
+            container?.focus();
+            return;
+          }
+
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement;
+
+          if (!container?.contains(active)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+            return;
+          }
+
+          if (e.shiftKey) {
+            if (active === first || active === container) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (active === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      };
+
+      window.addEventListener('keydown', handleKeyDown, true);
+      return () => window.removeEventListener('keydown', handleKeyDown, true);
+    }
+
+    if (wasMobileOpenRef.current) {
+      wasMobileOpenRef.current = false;
+      const shouldRestore = !skipRestoreOnCloseRef.current;
+      skipRestoreOnCloseRef.current = false;
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (
+        shouldRestore &&
+        target &&
+        target.isConnected &&
+        typeof target.focus === 'function'
+      ) {
+        target.focus();
+      }
+    }
+  }, [isMobileOpen]);
+
+  const handleDismiss = () => {
+    skipRestoreOnCloseRef.current = false;
+    onClose?.();
+  };
+
+  const handleNavigate = () => {
+    skipRestoreOnCloseRef.current = true;
+    onClose?.();
+  };
 
   const handleCaptureThought = () => {
+    skipRestoreOnCloseRef.current = true;
     onClose?.();
     navigate('/thoughts', {
       state: { focusCaptureToken: `${Date.now()}-${Math.random()}` },
@@ -20,39 +177,49 @@ export default function Sidebar({ isOpen, onClose }) {
 
   return (
     <>
-      {isOpen && (
+      {isMobileOpen && (
         <div
-          className="fixed inset-0 z-30 bg-[#252720]/25 backdrop-blur-[1px] lg:hidden"
-          onClick={onClose}
+          className="fixed inset-0 z-30 bg-[#0A0A0A]/40 backdrop-blur-[1px] lg:hidden"
+          onClick={handleDismiss}
           aria-hidden="true"
         />
       )}
 
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E6E1D8] bg-[#F7F5F0] transition-transform duration-200 lg:static lg:translate-x-0 ${
+        ref={asideRef}
+        id={id}
+        inert={isMobileDrawerClosed ? true : undefined}
+        aria-hidden={isMobileDrawerClosed ? 'true' : undefined}
+        tabIndex={isMobileOpen ? -1 : undefined}
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-[#E5E5E5] bg-[#FFFFFF] transition-transform duration-200 ease-out focus:outline-none lg:static lg:translate-x-0 ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         aria-label="Primary navigation"
       >
-        <div className="flex items-center justify-between border-b border-[#E6E1D8] px-6 py-5">
-          <Link to="/" onClick={onClose} className="group flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] text-[#71816B] transition-colors group-hover:border-[#71816B]">
-              <Feather className="h-4.5 w-4.5" strokeWidth={1.75} />
+        <div className="flex items-center justify-between border-b border-[#E5E5E5] px-5 py-4">
+          <Link
+            to="/"
+            onClick={handleNavigate}
+            tabIndex={hiddenTabIndex}
+            aria-label="Kavitha Personal Writing Studio Home"
+            className="group flex min-w-0 flex-col gap-1"
+          >
+            <img
+              src={logoExtractedSrc}
+              alt="Kavitha"
+              className="h-7 w-auto self-start object-contain transition-transform duration-200 group-hover:scale-[1.02]"
+            />
+            <span className="block text-[11px] font-medium tracking-wide text-[#4A4A4F]">
+              Personal Writing Studio
             </span>
-            <div>
-              <span className="block font-serif text-lg font-semibold tracking-tight text-[#252720]">
-                Kavitha
-              </span>
-              <span className="block text-[11px] tracking-wide text-[#5F6258]">
-                Personal Writing Studio
-              </span>
-            </div>
           </Link>
 
           <button
+            ref={closeButtonRef}
             type="button"
-            onClick={onClose}
-            className="rounded-md p-1.5 text-[#5F6258] hover:bg-[#EFECE4] hover:text-[#252720] lg:hidden"
+            onClick={handleDismiss}
+            tabIndex={hiddenTabIndex}
+            className="rounded-md p-1.5 text-[#4A4A4F] transition-colors hover:bg-[#FAFAFA] hover:text-[#0A0A0A] lg:hidden"
             aria-label="Close navigation menu"
           >
             <X className="h-4 w-4" />
@@ -62,8 +229,9 @@ export default function Sidebar({ isOpen, onClose }) {
         <div className="space-y-2.5 px-4 pt-5">
           <Link
             to="/blogs/new"
-            onClick={onClose}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-[#71816B] px-4 py-2.5 text-sm font-medium text-[#FCFBF8] transition-colors hover:bg-[#5E6D58]"
+            onClick={handleNavigate}
+            tabIndex={hiddenTabIndex}
+            className="kavitha-btn-primary flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium"
           >
             <PenLine className="h-4 w-4" />
             <span>New Blog</span>
@@ -72,9 +240,10 @@ export default function Sidebar({ isOpen, onClose }) {
           <button
             type="button"
             onClick={handleCaptureThought}
-            className="flex w-full items-center justify-center gap-2 rounded-lg border border-[#E6E1D8] bg-[#FCFBF8] px-4 py-2 text-sm font-medium text-[#252720] transition-colors hover:border-[#71816B] hover:bg-[#EFECE4]/60"
+            tabIndex={hiddenTabIndex}
+            className="kavitha-btn-secondary flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
           >
-            <Sparkles className="h-4 w-4 text-[#71816B]" />
+            <Sparkles className="h-4 w-4 text-[#BD0000]" />
             <span>Capture thought</span>
           </button>
         </div>
@@ -85,23 +254,42 @@ export default function Sidebar({ isOpen, onClose }) {
               key={to}
               to={to}
               end={end}
-              onClick={onClose}
+              onClick={handleNavigate}
+              tabIndex={hiddenTabIndex}
               className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                `group flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-all duration-150 ${
                   isActive
-                    ? 'bg-[#EFECE4] text-[#252720]'
-                    : 'text-[#5F6258] hover:bg-[#EFECE4]/60 hover:text-[#252720]'
+                    ? 'bg-[#FEF2F2] font-semibold text-[#BD0000]'
+                    : 'font-medium text-[#0A0A0A] hover:translate-x-0.5 hover:bg-[#FAFAFA]'
                 }`
               }
             >
-              <Icon className="h-4 w-4 shrink-0 text-[#71816B]" strokeWidth={1.8} />
-              <span>{label}</span>
+              {({ isActive }) => (
+                <>
+                  <Icon
+                    className={`h-4 w-4 shrink-0 transition-colors ${
+                      isActive ? 'text-[#BD0000]' : 'text-[#4A4A4F] group-hover:text-[#0A0A0A]'
+                    }`}
+                    strokeWidth={1.85}
+                  />
+                  <span>{label}</span>
+                  {isActive && (
+                    <span
+                      className="ml-auto h-1.5 w-1.5 rounded-full bg-[#BD0000]"
+                      aria-hidden="true"
+                    />
+                  )}
+                </>
+              )}
             </NavLink>
           ))}
         </nav>
 
-        <div className="border-t border-[#E6E1D8] px-6 py-4">
-          <p className="font-serif text-xs italic leading-relaxed text-[#5F6258]">
+        <div className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-4">
+          <p className="text-[11px] font-semibold tracking-wide text-[#0A0A0A]">
+            கனவு · கவிதை · கதை
+          </p>
+          <p className="mt-1 font-serif text-xs italic leading-relaxed text-[#4A4A4F]">
             Think deeply. Research wisely. Write naturally.
           </p>
         </div>

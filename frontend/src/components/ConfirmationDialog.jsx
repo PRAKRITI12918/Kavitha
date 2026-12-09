@@ -1,5 +1,21 @@
 import { useEffect, useRef } from 'react';
 
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  '[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+function getFocusableElements(container) {
+  if (!container) return [];
+  return Array.from(container.querySelectorAll(FOCUSABLE_SELECTOR)).filter(
+    (el) => !el.hasAttribute('hidden') && el.getAttribute('aria-hidden') !== 'true'
+  );
+}
+
 export default function ConfirmationDialog({
   open,
   title,
@@ -12,9 +28,23 @@ export default function ConfirmationDialog({
   onConfirm,
   onCancel,
 }) {
+  const dialogRef = useRef(null);
   const cancelRef = useRef(null);
   const previousFocusRef = useRef(null);
   const wasOpenRef = useRef(false);
+  const busyRef = useRef(busy);
+  const onCancelRef = useRef(onCancel);
+
+  busyRef.current = busy;
+  onCancelRef.current = onCancel;
+
+  const restorePreviousFocus = () => {
+    const prev = previousFocusRef.current;
+    previousFocusRef.current = null;
+    if (prev && prev.isConnected && typeof prev.focus === 'function') {
+      prev.focus();
+    }
+  };
 
   useEffect(() => {
     if (open) {
@@ -22,48 +52,103 @@ export default function ConfirmationDialog({
         previousFocusRef.current = document.activeElement;
         wasOpenRef.current = true;
       }
-      cancelRef.current?.focus();
+
+      const initialTarget =
+        (cancelRef.current && !cancelRef.current.disabled && cancelRef.current) ||
+        getFocusableElements(dialogRef.current)[0] ||
+        dialogRef.current;
+      initialTarget?.focus();
 
       const onKeyDown = (e) => {
-        if (e.key === 'Escape' && !busy) {
-          onCancel();
+        if (e.key === 'Escape') {
+          if (!busyRef.current) {
+            e.preventDefault();
+            onCancelRef.current?.();
+          }
+          return;
+        }
+
+        if (e.key === 'Tab') {
+          const container = dialogRef.current;
+          const focusables = getFocusableElements(container);
+          if (focusables.length === 0) {
+            e.preventDefault();
+            container?.focus();
+            return;
+          }
+
+          const first = focusables[0];
+          const last = focusables[focusables.length - 1];
+          const active = document.activeElement;
+
+          if (!container?.contains(active)) {
+            e.preventDefault();
+            (e.shiftKey ? last : first).focus();
+            return;
+          }
+
+          if (e.shiftKey) {
+            if (active === first || active === container) {
+              e.preventDefault();
+              last.focus();
+            }
+          } else if (active === last) {
+            e.preventDefault();
+            first.focus();
+          }
         }
       };
-      window.addEventListener('keydown', onKeyDown);
-      return () => window.removeEventListener('keydown', onKeyDown);
+
+      window.addEventListener('keydown', onKeyDown, true);
+      return () => window.removeEventListener('keydown', onKeyDown, true);
     }
 
     if (wasOpenRef.current) {
       wasOpenRef.current = false;
-      const prev = previousFocusRef.current;
-      previousFocusRef.current = null;
-      if (prev && prev.isConnected && typeof prev.focus === 'function') {
-        prev.focus();
-      }
+      restorePreviousFocus();
     }
-  }, [open, busy, onCancel]);
+  }, [open]);
+
+  useEffect(() => {
+    return () => {
+      if (wasOpenRef.current) {
+        wasOpenRef.current = false;
+        restorePreviousFocus();
+      }
+    };
+  }, []);
 
   if (!open) return null;
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#252720]/35 p-4 backdrop-blur-[1px]"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0A0A0A]/45 p-4 backdrop-blur-[2px]"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md rounded-xl border border-[#E6E1D8] bg-[#FCFBF8] p-6 shadow-sm">
-        <h2 id="confirm-dialog-title" className="font-serif text-lg font-semibold text-[#252720]">
-          {title}
-        </h2>
-        <p className="mt-2 text-sm leading-relaxed text-[#5F6258]">{message}</p>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="kavitha-page-enter w-full max-w-md rounded-xl border border-[#E5E5E5] bg-[#FFFFFF] p-6 shadow-[0_16px_40px_-12px_rgba(10,10,10,0.2)] focus:outline-none"
+      >
+        <div className="flex items-center gap-2">
+          <span
+            className="inline-block h-2 w-2 shrink-0 rounded-full bg-[#BD0000]"
+            aria-hidden="true"
+          />
+          <h2 id="confirm-dialog-title" className="font-serif text-lg font-semibold text-[#0A0A0A]">
+            {title}
+          </h2>
+        </div>
+        <p className="mt-2.5 text-sm leading-relaxed text-[#4A4A4F]">{message}</p>
         <div className="mt-6 flex items-center justify-end gap-3">
           <button
             ref={cancelRef}
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="rounded-lg border border-[#E6E1D8] bg-[#F7F5F0] px-4 py-2 text-sm font-medium text-[#252720] transition-colors hover:bg-[#EFECE4] disabled:opacity-50"
+            className="kavitha-btn-secondary rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50"
           >
             {cancelLabel}
           </button>
@@ -71,11 +156,7 @@ export default function ConfirmationDialog({
             type="button"
             disabled={busy || confirmDisabled}
             onClick={onConfirm}
-            className={`rounded-lg px-4 py-2 text-sm font-medium text-[#FCFBF8] transition-colors disabled:opacity-50 ${
-              destructive
-                ? 'bg-[#9B4D3F] hover:bg-[#823E32]'
-                : 'bg-[#71816B] hover:bg-[#5E6D58]'
-            }`}
+            className="kavitha-btn-primary rounded-lg px-4 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-50"
           >
             {busy ? 'Working…' : confirmLabel}
           </button>
