@@ -215,20 +215,21 @@ describe('BlogLibrary', () => {
     await waitFor(() => {
       expect(screen.queryByText('Alpha Essay')).not.toBeInTheDocument();
     });
-    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent(
-      'Deleted "Alpha Essay".'
-    );
+    const liveRegion = document.querySelector('[aria-live="polite"]');
+    expect(liveRegion).toHaveAttribute('aria-atomic', 'true');
+    expect(liveRegion).toHaveTextContent('Deleted "Alpha Essay".');
 
-    // 404 removes card and shows "already deleted" message
+    // 404 removes card and shows visible status notice once without duplicate sr-only announcement
     await user.click(screen.getByRole('button', { name: 'Delete Beta Essay' }));
     await user.click(screen.getByRole('button', { name: 'Delete' }));
 
     await waitFor(() => {
       expect(screen.queryByText('Beta Essay')).not.toBeInTheDocument();
     });
-    expect(
-      screen.getAllByText('"Beta Essay" was already deleted.').length
-    ).toBeGreaterThanOrEqual(1);
+    const duplicateCheck = screen.getAllByText('"Beta Essay" was already deleted.');
+    expect(duplicateCheck).toHaveLength(1);
+    expect(screen.getByRole('status')).toHaveTextContent('"Beta Essay" was already deleted.');
+    expect(liveRegion).toHaveTextContent('');
 
     // 500 keeps card and shows error
     await user.click(screen.getByRole('button', { name: 'Delete Gamma Essay' }));

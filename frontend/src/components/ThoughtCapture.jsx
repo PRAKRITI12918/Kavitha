@@ -51,6 +51,14 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
 
   const canSave = !saving && !isContentEmpty && !isContentOverLimit && !isCategoryOverLimit;
 
+  const contentDescribedBy = [
+    'thought-capture-content-help',
+    isContentOverLimit ? 'thought-capture-content-error' : null,
+    error ? 'thought-capture-submit-error' : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const handleSubmit = async (e) => {
     e?.preventDefault();
     if (!canSave) return;
@@ -112,11 +120,16 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
             onKeyDown={handleKeyDown}
             autoFocus
             rows={3}
+            aria-required="true"
+            aria-invalid={isContentOverLimit || Boolean(error)}
+            aria-describedby={contentDescribedBy}
             placeholder="Jot down an observation, spark, or question…"
             className="kavitha-input mt-2 w-full resize-y rounded-lg px-3.5 py-2.5 text-sm leading-relaxed"
           />
           <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="text-[#71717A]">Press Ctrl+Enter (or Cmd+Enter) to save</span>
+            <span id="thought-capture-content-help" className="text-[#71717A]">
+              Press Ctrl+Enter (or Cmd+Enter) to save
+            </span>
             <span
               className={
                 isContentOverLimit
@@ -130,7 +143,11 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
             </span>
           </div>
           {isContentOverLimit && (
-            <p role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
+            <p
+              id="thought-capture-content-error"
+              role="alert"
+              className="mt-1 text-xs font-medium text-[#BD0000]"
+            >
               Thought exceeds the 10,000 character limit. Trim it before saving.
             </p>
           )}
@@ -155,6 +172,8 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
                 if (error) setError('');
               }}
               onKeyDown={handleKeyDown}
+              aria-invalid={isCategoryOverLimit}
+              aria-describedby={isCategoryOverLimit ? 'thought-capture-category-error' : undefined}
               placeholder="General"
               className="kavitha-input mt-1 w-full rounded-lg px-3 py-2 text-sm"
             />
@@ -164,7 +183,11 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
               ))}
             </datalist>
             {isCategoryOverLimit && (
-              <p role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
+              <p
+                id="thought-capture-category-error"
+                role="alert"
+                className="mt-1 text-xs font-medium text-[#BD0000]"
+              >
                 Category must be 60 characters or fewer.
               </p>
             )}
@@ -200,7 +223,11 @@ const ThoughtCapture = forwardRef(function ThoughtCapture(
         </div>
 
         {error && (
-          <p role="alert" className="text-xs font-medium text-[#BD0000]">
+          <p
+            id="thought-capture-submit-error"
+            role="alert"
+            className="text-xs font-medium text-[#BD0000]"
+          >
             {error}
           </p>
         )}

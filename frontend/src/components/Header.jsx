@@ -15,12 +15,12 @@ export default function Header({
 
   return (
     <header className="sticky top-0 z-20 border-b border-[#E5E5E5] bg-[#FFFFFF]/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-        <div className="flex min-w-0 items-center gap-3">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-5 py-4 sm:flex-nowrap sm:px-8">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <button
             type="button"
             onClick={onMenuClick}
-            className="kavitha-btn-secondary rounded-lg p-2 lg:hidden"
+            className="kavitha-btn-secondary shrink-0 rounded-lg p-2 lg:hidden"
             aria-label="Open navigation menu"
             aria-expanded={isMenuExpanded}
             aria-controls={drawerControlsId}
@@ -44,7 +44,11 @@ export default function Header({
             )}
           </div>
         </div>
-        {actions && <div className="flex shrink-0 items-center gap-2.5">{actions}</div>}
+        {actions && (
+          <div className="flex max-w-full min-w-0 shrink-0 flex-wrap items-center gap-2.5">
+            {actions}
+          </div>
+        )}
       </div>
     </header>
   );

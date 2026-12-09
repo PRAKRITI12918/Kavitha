@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { forwardRef, useEffect, useRef, useState } from 'react';
 import { useEditorState } from '@tiptap/react';
 import {
   Bold,
@@ -16,6 +16,22 @@ import {
   X,
   Unlink,
 } from 'lucide-react';
+
+const LINK_POPOVER_ID = 'editor-link-popover';
+const LINK_URL_INPUT_ID = 'editor-link-url';
+const LINK_ERROR_ID = 'editor-link-error';
+
+const BASE_TOOLBAR_IDS = [
+  'bold',
+  'italic',
+  'h1',
+  'h2',
+  'h3',
+  'bulletList',
+  'orderedList',
+  'blockquote',
+  'link',
+];
 
 function validateAndNormalizeLink(rawUrl) {
   const trimmed = rawUrl.trim();
@@ -39,14 +55,34 @@ function validateAndNormalizeLink(rawUrl) {
   }
 }
 
-function ToolbarButton({ onClick, active = false, disabled = false, label, children }) {
+const ToolbarButton = forwardRef(function ToolbarButton(
+  {
+    onClick,
+    onFocus,
+    active = false,
+    disabled = false,
+    label,
+    tabIndex = 0,
+    toolbarId,
+    ariaExpanded,
+    ariaControls,
+    children,
+  },
+  ref
+) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onClick}
+      onFocus={onFocus}
       disabled={disabled}
+      tabIndex={tabIndex}
+      data-toolbar-id={toolbarId}
       aria-label={label}
       aria-pressed={active}
+      aria-expanded={ariaExpanded}
+      aria-controls={ariaControls}
       title={label}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         active
@@ -57,12 +93,17 @@ function ToolbarButton({ onClick, active = false, disabled = false, label, child
       {children}
     </button>
   );
-}
+});
 
 export default function EditorToolbar({ editor, disabled = false }) {
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   const [linkError, setLinkError] = useState('');
+  const [activeToolbarId, setActiveToolbarId] = useState('bold');
+
+  const toolbarRef = useRef(null);
+  const linkTriggerRef = useRef(null);
+  const linkInputRef = useRef(null);
 
   useEffect(() => {
     if (disabled) {
@@ -70,6 +111,12 @@ export default function EditorToolbar({ editor, disabled = false }) {
       setLinkError('');
     }
   }, [disabled]);
+
+  useEffect(() => {
+    if (linkOpen) {
+      linkInputRef.current?.focus();
+    }
+  }, [linkOpen]);
 
   const state = useEditorState({
     editor,
@@ -112,11 +159,70 @@ export default function EditorToolbar({ editor, disabled = false }) {
     return null;
   }
 
+  const enabledToolbarIds = disabled
+    ? []
+    : [
+        ...BASE_TOOLBAR_IDS,
+        ...(state.canUndo ? ['undo'] : []),
+        ...(state.canRedo ? ['redo'] : []),
+      ];
+
+  const effectiveToolbarId = enabledToolbarIds.includes(activeToolbarId)
+    ? activeToolbarId
+    : enabledToolbarIds[0] || null;
+
+  const getButtonTabIndex = (id) => (id === effectiveToolbarId ? 0 : -1);
+
+  const handleToolbarKeyDown = (e) => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      return;
+    }
+
+    const buttons = Array.from(
+      toolbarRef.current?.querySelectorAll('button:not([disabled])') || []
+    );
+    if (buttons.length === 0) return;
+
+    const currentIndex = buttons.indexOf(document.activeElement);
+    let nextIndex = 0;
+
+    if (e.key === 'ArrowRight') {
+      nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % buttons.length;
+    } else if (e.key === 'ArrowLeft') {
+      nextIndex = currentIndex <= 0 ? buttons.length - 1 : currentIndex - 1;
+    } else if (e.key === 'Home') {
+      nextIndex = 0;
+    } else if (e.key === 'End') {
+      nextIndex = buttons.length - 1;
+    }
+
+    e.preventDefault();
+    const targetButton = buttons[nextIndex];
+    const targetId = targetButton.dataset.toolbarId;
+    if (targetId) {
+      setActiveToolbarId(targetId);
+    }
+    targetButton.focus();
+  };
+
+  const closeLinkPopoverAndRestoreFocus = () => {
+    setLinkOpen(false);
+    setLinkError('');
+    setActiveToolbarId('link');
+    linkTriggerRef.current?.focus();
+  };
+
   const openLinkPopover = () => {
     if (disabled || !editor.isEditable) return;
+    setActiveToolbarId('link');
+    if (linkOpen) {
+      setLinkOpen(false);
+      setLinkError('');
+      return;
+    }
     setLinkUrl(state.currentLinkHref || '');
     setLinkError('');
-    setLinkOpen((prev) => !prev);
+    setLinkOpen(true);
   };
 
   const applyLink = (e) => {
@@ -125,6 +231,7 @@ export default function EditorToolbar({ editor, disabled = false }) {
     const { url, error } = validateAndNormalizeLink(linkUrl);
     if (error) {
       setLinkError(error);
+      linkInputRef.current?.focus();
       return;
     }
     editor
@@ -146,10 +253,27 @@ export default function EditorToolbar({ editor, disabled = false }) {
     setLinkError('');
   };
 
+  const handlePopoverKeyDown = (e) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeLinkPopoverAndRestoreFocus();
+    }
+  };
+
   return (
     <div className="border-b border-[#E5E5E5] bg-[#FAFAFA] px-3 py-2">
-      <div className="flex flex-wrap items-center gap-1" role="toolbar" aria-label="Formatting toolbar">
+      <div
+        ref={toolbarRef}
+        onKeyDown={handleToolbarKeyDown}
+        className="flex flex-wrap items-center gap-1"
+        role="toolbar"
+        aria-label="Formatting toolbar"
+      >
         <ToolbarButton
+          toolbarId="bold"
+          tabIndex={getButtonTabIndex('bold')}
+          onFocus={() => setActiveToolbarId('bold')}
           onClick={() => editor.chain().focus().toggleBold().run()}
           active={state.bold}
           disabled={disabled}
@@ -159,6 +283,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
         </ToolbarButton>
 
         <ToolbarButton
+          toolbarId="italic"
+          tabIndex={getButtonTabIndex('italic')}
+          onFocus={() => setActiveToolbarId('italic')}
           onClick={() => editor.chain().focus().toggleItalic().run()}
           active={state.italic}
           disabled={disabled}
@@ -170,6 +297,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
         <span className="mx-1 h-5 w-px bg-[#E5E5E5]" aria-hidden="true" />
 
         <ToolbarButton
+          toolbarId="h1"
+          tabIndex={getButtonTabIndex('h1')}
+          onFocus={() => setActiveToolbarId('h1')}
           onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()}
           active={state.h1}
           disabled={disabled}
@@ -179,6 +309,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
         </ToolbarButton>
 
         <ToolbarButton
+          toolbarId="h2"
+          tabIndex={getButtonTabIndex('h2')}
+          onFocus={() => setActiveToolbarId('h2')}
           onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
           active={state.h2}
           disabled={disabled}
@@ -188,6 +321,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
         </ToolbarButton>
 
         <ToolbarButton
+          toolbarId="h3"
+          tabIndex={getButtonTabIndex('h3')}
+          onFocus={() => setActiveToolbarId('h3')}
           onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
           active={state.h3}
           disabled={disabled}
@@ -199,6 +335,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
         <span className="mx-1 h-5 w-px bg-[#E5E5E5]" aria-hidden="true" />
 
         <ToolbarButton
+          toolbarId="bulletList"
+          tabIndex={getButtonTabIndex('bulletList')}
+          onFocus={() => setActiveToolbarId('bulletList')}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           active={state.bulletList}
           disabled={disabled}
@@ -208,6 +347,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
         </ToolbarButton>
 
         <ToolbarButton
+          toolbarId="orderedList"
+          tabIndex={getButtonTabIndex('orderedList')}
+          onFocus={() => setActiveToolbarId('orderedList')}
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           active={state.orderedList}
           disabled={disabled}
@@ -217,6 +359,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
         </ToolbarButton>
 
         <ToolbarButton
+          toolbarId="blockquote"
+          tabIndex={getButtonTabIndex('blockquote')}
+          onFocus={() => setActiveToolbarId('blockquote')}
           onClick={() => editor.chain().focus().toggleBlockquote().run()}
           active={state.blockquote}
           disabled={disabled}
@@ -226,8 +371,14 @@ export default function EditorToolbar({ editor, disabled = false }) {
         </ToolbarButton>
 
         <ToolbarButton
+          ref={linkTriggerRef}
+          toolbarId="link"
+          tabIndex={getButtonTabIndex('link')}
+          onFocus={() => setActiveToolbarId('link')}
           onClick={openLinkPopover}
-          active={state.link || linkOpen}
+          active={state.link}
+          ariaExpanded={linkOpen}
+          ariaControls={LINK_POPOVER_ID}
           disabled={disabled}
           label="Insert or edit link"
         >
@@ -238,6 +389,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
 
         <button
           type="button"
+          data-toolbar-id="undo"
+          tabIndex={getButtonTabIndex('undo')}
+          onFocus={() => setActiveToolbarId('undo')}
           onClick={() => editor.chain().focus().undo().run()}
           disabled={disabled || !state.canUndo}
           aria-label="Undo"
@@ -249,6 +403,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
 
         <button
           type="button"
+          data-toolbar-id="redo"
+          tabIndex={getButtonTabIndex('redo')}
+          onFocus={() => setActiveToolbarId('redo')}
           onClick={() => editor.chain().focus().redo().run()}
           disabled={disabled || !state.canRedo}
           aria-label="Redo"
@@ -260,9 +417,16 @@ export default function EditorToolbar({ editor, disabled = false }) {
       </div>
 
       {linkOpen && (
-        <form onSubmit={applyLink} className="mt-2 border-t border-[#E5E5E5] pt-2">
+        <form
+          id={LINK_POPOVER_ID}
+          onSubmit={applyLink}
+          onKeyDown={handlePopoverKeyDown}
+          className="mt-2 border-t border-[#E5E5E5] pt-2"
+        >
           <div className="flex flex-wrap items-center gap-2">
             <input
+              ref={linkInputRef}
+              id={LINK_URL_INPUT_ID}
               type="text"
               value={linkUrl}
               onChange={(e) => {
@@ -271,8 +435,9 @@ export default function EditorToolbar({ editor, disabled = false }) {
               }}
               placeholder="https://example.com or mailto:name@example.com"
               aria-label="Link URL"
-              autoFocus
-              className="kavitha-input min-w-0 flex-1 rounded-md px-2.5 py-1.5 text-xs"
+              aria-invalid={Boolean(linkError)}
+              aria-describedby={linkError ? LINK_ERROR_ID : undefined}
+              className="kavitha-input min-w-[12rem] flex-1 rounded-md px-2.5 py-1.5 text-xs"
             />
             <button
               type="submit"
@@ -295,17 +460,22 @@ export default function EditorToolbar({ editor, disabled = false }) {
             )}
             <button
               type="button"
-              onClick={() => {
-                setLinkOpen(false);
-                setLinkError('');
-              }}
+              onClick={closeLinkPopoverAndRestoreFocus}
               aria-label="Cancel link editing"
               className="inline-flex h-7 w-7 items-center justify-center rounded-md text-[#4A4A4F] transition-colors hover:bg-[#F4F4F5] hover:text-[#0A0A0A]"
             >
               <X className="h-3.5 w-3.5" />
             </button>
           </div>
-          {linkError && <p className="mt-1.5 text-xs font-medium text-[#BD0000]">{linkError}</p>}
+          {linkError && (
+            <p
+              id={LINK_ERROR_ID}
+              role="alert"
+              className="mt-1.5 text-xs font-medium text-[#BD0000]"
+            >
+              {linkError}
+            </p>
+          )}
         </form>
       )}
     </div>

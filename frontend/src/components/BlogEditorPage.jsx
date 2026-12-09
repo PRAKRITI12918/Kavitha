@@ -451,7 +451,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
         subtitle="Editorial studio"
         onMenuClick={openMobileNav}
         actions={
-          <div className="flex items-center gap-3">
+          <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2 sm:gap-3">
             {!loading && !loadError && (
               <AutosaveIndicator
                 status={autosaveState.status}
@@ -520,7 +520,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
               maxLength={200}
               placeholder="Untitled"
               aria-label="Blog title"
-              className="w-full border-0 bg-transparent font-serif text-3xl font-semibold tracking-tight text-[#0A0A0A] placeholder:text-[#71717A] focus:outline-none sm:text-4xl"
+              className="w-full min-w-0 rounded-md border-0 bg-transparent font-serif text-3xl font-semibold tracking-tight text-[#0A0A0A] placeholder:text-[#71717A] focus:outline-2 focus:outline-transparent focus-visible:ring-2 focus-visible:ring-[#BD0000]/70 sm:text-4xl"
             />
             <TiptapEditor
               ref={editorRef}

@@ -36,15 +36,17 @@ export default function ConflictBanner({
               {typeof currentVersion === 'number' ? ` (v${currentVersion})` : ''} exists on the
               server. Copy your text first or load the latest saved version.
             </p>
-            <div className="sr-only" aria-live="polite">
-              {copyStatus === 'copied' ? 'Copied your text to clipboard.' : ''}
+            <div aria-live="polite" aria-atomic="true">
+              {copyStatus === 'copied' && (
+                <span className="sr-only">Copied your text to clipboard.</span>
+              )}
+              {copyStatus === 'failed' && (
+                <p className="mt-1.5 text-xs font-medium text-[#BD0000]">
+                  Could not copy automatically. Select your title and body text below and copy
+                  manually (Ctrl+C or Cmd+C).
+                </p>
+              )}
             </div>
-            {copyStatus === 'failed' && (
-              <p className="mt-1.5 text-xs font-medium text-[#BD0000]">
-                Could not copy automatically. Select your title and body text below and copy
-                manually (Ctrl+C or Cmd+C).
-              </p>
-            )}
           </div>
         </div>
 

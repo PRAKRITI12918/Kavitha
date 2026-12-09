@@ -290,8 +290,8 @@ export default function Dashboard() {
                             to={`/blogs/${blog.id}`}
                             className="block rounded-lg px-2 py-3.5 transition-colors hover:bg-[#FAFAFA]"
                           >
-                            <div className="flex items-start justify-between gap-3">
-                              <span className="line-clamp-1 font-serif text-base font-medium text-[#0A0A0A]">
+                            <div className="flex min-w-0 items-start justify-between gap-3">
+                              <span className="line-clamp-1 min-w-0 break-words font-serif text-base font-medium text-[#0A0A0A]">
                                 {displayTitle}
                               </span>
                               <span
@@ -357,12 +357,12 @@ export default function Dashboard() {
                             to="/thoughts"
                             className="block rounded-lg px-2 py-3.5 transition-colors hover:bg-[#FAFAFA]"
                           >
-                            <p className="line-clamp-2 text-sm leading-relaxed text-[#0A0A0A]">
+                            <p className="line-clamp-2 text-sm leading-relaxed text-[#0A0A0A] [overflow-wrap:anywhere]">
                               {thought.content}
                             </p>
 
-                            <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-[#71717A]">
-                              <span className="inline-flex items-center rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-0.5 font-medium text-[#4A4A4F]">
+                            <div className="mt-2 flex min-w-0 flex-wrap items-center justify-between gap-2 text-[11px] text-[#71717A]">
+                              <span className="inline-flex max-w-full items-center rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2 py-0.5 font-medium text-[#4A4A4F] [overflow-wrap:anywhere]">
                                 {thought.category}
                               </span>
                               <time dateTime={iso} title={full || undefined}>

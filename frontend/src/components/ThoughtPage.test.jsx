@@ -522,4 +522,239 @@ describe('ThoughtPage', () => {
       expect(document.activeElement).toBe(textarea);
     });
   });
+
+  it('prevents long unbroken category names from overflowing in ThoughtFilters and ThoughtCard', async () => {
+    const longCategory = 'A'.repeat(60);
+    const longThought = makeThought({
+      id: 't-long-cat',
+      content: 'Overflow check note',
+      category: longCategory,
+    });
+
+    globalThis.fetch = vi.fn((url) => {
+      if (url === '/api/thoughts') return Promise.resolve(jsonResponse([longThought]));
+      if (url === '/api/thoughts/categories') {
+        return Promise.resolve(jsonResponse([{ category: longCategory, count: 1 }]));
+      }
+      return Promise.reject(new Error(`Unexpected URL: ${url}`));
+    });
+
+    renderThoughts('/thoughts');
+
+    const filterBtn = await screen.findByRole('button', { name: `${longCategory} (1)` });
+    expect(filterBtn.className).toContain('max-w-full');
+    expect(filterBtn.className).toContain('min-w-0');
+    expect(filterBtn.querySelector('span').className).toContain('truncate');
+
+    const cardCategory = screen.getByText(longCategory);
+    expect(cardCategory.className).toContain('max-w-full');
+    expect(cardCategory.className).toContain('[overflow-wrap:anywhere]');
+  });
+
+  it('wires aria-required, aria-invalid, and aria-describedby across ThoughtCapture validation and save errors', async () => {
+    const user = userEvent.setup();
+    globalThis.fetch = vi.fn((url, init) => {
+      if (url === '/api/thoughts' && (!init || init.method === 'GET')) {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url === '/api/thoughts/categories') {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url === '/api/thoughts' && init?.method === 'POST') {
+        return Promise.resolve(
+          jsonResponse({ status: 500, message: 'Could not save right now', details: {} }, 500)
+        );
+      }
+      return Promise.reject(new Error(`Unexpected call: ${init?.method} ${url}`));
+    });
+
+    renderThoughts('/thoughts');
+
+    const contentInput = await screen.findByLabelText('Capture a thought');
+    const categoryInput = screen.getByLabelText('Category');
+
+    expect(contentInput).toHaveAttribute('aria-required', 'true');
+    expect(contentInput).toHaveAttribute('aria-invalid', 'false');
+    expect(contentInput).toHaveAttribute('aria-describedby', 'thought-capture-content-help');
+    expect(categoryInput).toHaveAttribute('aria-invalid', 'false');
+    expect(categoryInput).not.toHaveAttribute('aria-describedby');
+
+    // Over-limit content links error alert
+    fireEvent.change(contentInput, { target: { value: 'x'.repeat(10001) } });
+    expect(contentInput).toHaveAttribute('aria-invalid', 'true');
+    expect(contentInput).toHaveAttribute(
+      'aria-describedby',
+      'thought-capture-content-help thought-capture-content-error'
+    );
+    expect(document.getElementById('thought-capture-content-error')).toHaveAttribute('role', 'alert');
+
+    // Over-limit category links category error alert
+    fireEvent.change(categoryInput, { target: { value: 'C'.repeat(61) } });
+    expect(categoryInput).toHaveAttribute('aria-invalid', 'true');
+    expect(categoryInput).toHaveAttribute('aria-describedby', 'thought-capture-category-error');
+    expect(document.getElementById('thought-capture-category-error')).toHaveAttribute('role', 'alert');
+
+    // Valid values triggering POST failure link submit error alert
+    fireEvent.change(contentInput, { target: { value: 'Valid thought text' } });
+    fireEvent.change(categoryInput, { target: { value: 'General' } });
+    await user.click(screen.getByRole('button', { name: /Save thought/i }));
+
+    const submitErr = await screen.findByText('Could not save right now');
+    expect(submitErr).toHaveAttribute('id', 'thought-capture-submit-error');
+    expect(submitErr).toHaveAttribute('role', 'alert');
+    expect(contentInput).toHaveAttribute('aria-invalid', 'true');
+    expect(contentInput).toHaveAttribute(
+      'aria-describedby',
+      'thought-capture-content-help thought-capture-submit-error'
+    );
+  });
+
+  it('wires inline edit ARIA attributes, passes suggestions datalist, and restores focus to Edit thought after saving', async () => {
+    const user = userEvent.setup();
+    const initial = makeThought({ id: 't-edit', content: 'Initial note', category: 'Ideas' });
+    let failNextPut = true;
+
+    globalThis.fetch = vi.fn((url, init) => {
+      if (url === '/api/thoughts' && (!init || init.method === 'GET')) {
+        return Promise.resolve(jsonResponse([initial]));
+      }
+      if (url === '/api/thoughts/categories') {
+        return Promise.resolve(jsonResponse([{ category: 'Ideas', count: 1 }]));
+      }
+      if (url === '/api/thoughts/t-edit' && init?.method === 'PUT') {
+        if (failNextPut) {
+          failNextPut = false;
+          return Promise.resolve(
+            jsonResponse({ status: 500, message: 'Update failed temporarily', details: {} }, 500)
+          );
+        }
+        const parsed = JSON.parse(init.body);
+        return Promise.resolve(
+          jsonResponse({
+            ...initial,
+            content: parsed.content,
+            category: parsed.category,
+            updatedAt: '2026-12-06T10:15:00Z',
+          })
+        );
+      }
+      return Promise.reject(new Error(`Unexpected call: ${init?.method} ${url}`));
+    });
+
+    renderThoughts('/thoughts');
+    await screen.findByText('Initial note');
+
+    await user.click(screen.getByRole('button', { name: /Edit thought/i }));
+
+    const editContent = screen.getByLabelText('Edit thought');
+    const editCategory = screen.getByLabelText('Category', { selector: '#edit-thought-category-t-edit' });
+
+    expect(editContent).toHaveAttribute('aria-required', 'true');
+    expect(editContent).toHaveAttribute('aria-invalid', 'false');
+    expect(editContent).toHaveAttribute('aria-describedby', 'edit-thought-content-help-t-edit');
+    expect(editCategory).toHaveAttribute('list', 'edit-thought-category-suggestions-t-edit');
+    expect(document.getElementById('edit-thought-category-suggestions-t-edit')).toBeInTheDocument();
+
+    // Validation limits wire aria-invalid + aria-describedby
+    fireEvent.change(editContent, { target: { value: 'z'.repeat(10001) } });
+    expect(editContent).toHaveAttribute('aria-invalid', 'true');
+    expect(editContent).toHaveAttribute(
+      'aria-describedby',
+      'edit-thought-content-help-t-edit edit-thought-content-error-t-edit'
+    );
+    expect(document.getElementById('edit-thought-content-error-t-edit')).toHaveAttribute(
+      'role',
+      'alert'
+    );
+
+    fireEvent.change(editCategory, { target: { value: 'K'.repeat(61) } });
+    expect(editCategory).toHaveAttribute('aria-invalid', 'true');
+    expect(editCategory).toHaveAttribute('aria-describedby', 'edit-thought-category-error-t-edit');
+
+    // Submit error links submit alert
+    fireEvent.change(editContent, { target: { value: 'Updated valid note' } });
+    fireEvent.change(editCategory, { target: { value: 'Ideas' } });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+
+    const editErr = await screen.findByText('Update failed temporarily');
+    expect(editErr).toHaveAttribute('id', 'edit-thought-submit-error-t-edit');
+    expect(editContent).toHaveAttribute('aria-invalid', 'true');
+    expect(contentDescribedByIncludes(editContent, 'edit-thought-submit-error-t-edit')).toBe(true);
+
+    // Retry succeeds -> card returns to read view and focus moves back to Edit thought button
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Updated valid note')).toBeInTheDocument();
+
+    const restoredEditBtn = screen.getByRole('button', { name: /Edit thought/i });
+    await waitFor(() => {
+      expect(restoredEditBtn).toHaveFocus();
+    });
+  });
+
+  it('eliminates duplicate announcements for visible notices and re-announces consecutive identical saves', async () => {
+    const user = userEvent.setup();
+    let seq = 0;
+
+    globalThis.fetch = vi.fn((url, init) => {
+      if (url.startsWith('/api/thoughts') && (!init || init.method === 'GET')) {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url === '/api/thoughts/categories') {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url === '/api/thoughts' && init?.method === 'POST') {
+        seq += 1;
+        const parsed = JSON.parse(init.body);
+        return Promise.resolve(
+          jsonResponse(
+            makeThought({
+              id: `t-${seq}`,
+              content: parsed.content,
+              category: parsed.category,
+            }),
+            201
+          )
+        );
+      }
+      return Promise.reject(new Error(`Unexpected call: ${init?.method} ${url}`));
+    });
+
+    renderThoughts('/thoughts?category=Ideas');
+
+    const contentInput = await screen.findByLabelText('Capture a thought');
+    const categoryInput = screen.getByLabelText('Category');
+    const liveRegion = document.querySelector('[aria-live="polite"]');
+    expect(liveRegion).toHaveAttribute('aria-atomic', 'true');
+
+    // Consecutive identical saves within matching category ("Ideas") re-mount the inner span for SR re-announcement
+    await user.type(contentInput, 'First idea');
+    await user.click(screen.getByRole('button', { name: /Save thought/i }));
+
+    await waitFor(() => {
+      expect(liveRegion).toHaveTextContent('Thought saved in Ideas.');
+    });
+    const firstSpan = liveRegion.querySelector('span');
+    expect(firstSpan).not.toBeNull();
+
+    await user.type(contentInput, 'Second idea');
+    await user.click(screen.getByRole('button', { name: /Save thought/i }));
+
+    await waitFor(() => {
+      expect(liveRegion.querySelector('span')).not.toBe(firstSpan);
+    });
+    expect(liveRegion).toHaveTextContent('Thought saved in Ideas.');
+
+    // Mismatched category shows visible status notice once and clears duplicate sr-only live region
+    fireEvent.change(categoryInput, { target: { value: 'Notes' } });
+    await user.type(contentInput, 'Cross category note');
+    await user.click(screen.getByRole('button', { name: /Save thought/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Saved to Notes');
+    expect(screen.getAllByText('Saved to Notes')).toHaveLength(1);
+    expect(liveRegion).toHaveTextContent('');
+  });
 });
+
+function contentDescribedByIncludes(el, token) {
+  return (el.getAttribute('aria-describedby') || '').split(/\s+/).includes(token);
+}

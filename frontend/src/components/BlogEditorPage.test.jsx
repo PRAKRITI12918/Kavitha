@@ -835,4 +835,103 @@ describe('BlogEditorPage', () => {
     expect(router.state.location.pathname).toBe('/blogs/blog-1');
     expect(getCount).toBe(2);
   });
+
+  it('12. exposes visible focus styles on title input and responsive wrapping/truncation on Header and AutosaveIndicator', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const longError =
+      'Unexpected extremely long upstream validation error message from gateway that would overflow mobile viewports';
+
+    globalThis.fetch = vi.fn((url, init = {}) => {
+      const method = init.method || 'GET';
+      if (url === '/api/blogs/blog-1' && method === 'GET') {
+        return Promise.resolve(jsonResponse(makeBlog({ title: 'Title', body: 'Body' })));
+      }
+      if (url === '/api/blogs/blog-1' && method === 'PUT') {
+        return Promise.resolve(
+          jsonResponse({ status: 500, message: longError, details: {} }, 500)
+        );
+      }
+      return Promise.reject(new Error(`Unexpected: ${method} ${url}`));
+    });
+
+    renderEditorApp(['/blogs/blog-1']);
+
+    const titleInput = await screen.findByLabelText('Blog title');
+    expect(titleInput.className).toContain('focus-visible:ring-2');
+    expect(titleInput.className).toContain('focus:outline-2');
+    expect(titleInput.className).toContain('focus:outline-transparent');
+    expect(titleInput.className).toContain('min-w-0');
+
+    const headerRow = document.querySelector('header > div');
+    expect(headerRow.className).toContain('flex-wrap');
+    expect(headerRow.className).toContain('sm:flex-nowrap');
+
+    fireEvent.change(titleInput, { target: { value: 'Trigger long error' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+
+    const status = await screen.findByRole('status');
+    const errorLabel = status.querySelector('span[title]');
+    expect(errorLabel).toHaveAttribute('title', expect.stringContaining(longError));
+    expect(errorLabel.className).toContain('truncate');
+    expect(errorLabel.className).toContain('max-w-[12rem]');
+  });
+
+  it('13. does not announce Saving or Saved while typing and announces ConflictBanner clipboard copy failure', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const putDeferred = deferred();
+
+    globalThis.fetch = vi.fn((url, init = {}) => {
+      const method = init.method || 'GET';
+      if (url === '/api/blogs/blog-1' && method === 'GET') {
+        return Promise.resolve(jsonResponse(makeBlog({ title: 'Title', body: 'Body' })));
+      }
+      if (url === '/api/blogs/blog-1' && method === 'PUT') {
+        return putDeferred.promise;
+      }
+      return Promise.reject(new Error(`Unexpected: ${method} ${url}`));
+    });
+
+    renderEditorApp(['/blogs/blog-1']);
+
+    const bodyInput = await screen.findByLabelText('Blog content editor');
+    fireEvent.change(bodyInput, { target: { value: 'Draft edit' } });
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1500);
+    });
+
+    // While Saving… is visible, it must NOT use role="status" to avoid interrupting typing
+    expect(screen.getByText('Saving…')).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+
+    // When 409 returns, Conflict status uses role="status" with aria-atomic="true" and ConflictBanner announces clipboard failures
+    await act(async () => {
+      putDeferred.resolve(
+        jsonResponse(
+          { status: 409, message: 'Version conflict', details: { currentVersion: 4 } },
+          409
+        )
+      );
+    });
+
+    const conflictStatus = await screen.findByRole('status');
+    expect(conflictStatus).toHaveAttribute('aria-atomic', 'true');
+    expect(conflictStatus).toHaveTextContent('Conflict');
+
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) },
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /Copy my text/i }));
+    });
+
+    const bannerLiveRegion = document.querySelector('[aria-live="polite"][aria-atomic="true"]');
+    expect(bannerLiveRegion).toHaveTextContent(
+      /Could not copy automatically/i
+    );
+  });
 });

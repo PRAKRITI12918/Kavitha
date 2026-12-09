@@ -30,7 +30,7 @@ export default function ThoughtPage() {
   const [loadError, setLoadError] = useState(null);
 
   const [notice, setNotice] = useState(null);
-  const [liveAnnouncement, setLiveAnnouncement] = useState('');
+  const [liveAnnouncement, setLiveAnnouncement] = useState({ message: '', seq: 0 });
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
 
@@ -38,7 +38,17 @@ export default function ThoughtPage() {
   const requestCounterRef = useRef(0);
   const abortControllerRef = useRef(null);
   const deletingIdRef = useRef(null);
+  const liveSeqRef = useRef(0);
   const filterButtonRefs = useRef({});
+
+  const announcePolite = useCallback((message) => {
+    liveSeqRef.current += 1;
+    setLiveAnnouncement({ message, seq: liveSeqRef.current });
+  }, []);
+
+  const clearPoliteAnnouncement = useCallback(() => {
+    setLiveAnnouncement((prev) => (prev.message ? { message: '', seq: prev.seq } : prev));
+  }, []);
 
   // Focus capture textarea when navigated from Sidebar "Capture thought" action.
   useEffect(() => {
@@ -117,6 +127,7 @@ export default function ThoughtPage() {
 
   const selectCategory = (nextCategory) => {
     setNotice(null);
+    clearPoliteAnnouncement();
     if (!nextCategory) {
       setSearchParams({});
     } else {
@@ -131,13 +142,11 @@ export default function ThoughtPage() {
 
     if (matchesActiveFilter) {
       setThoughts((prev) => [created, ...prev]);
-      const message = `Thought saved in ${created.category}.`;
       setNotice(null);
-      setLiveAnnouncement(message);
+      announcePolite(`Thought saved in ${created.category}.`);
     } else {
-      const message = `Saved to ${created.category}`;
-      setNotice({ type: 'info', message });
-      setLiveAnnouncement(message);
+      clearPoliteAnnouncement();
+      setNotice({ type: 'info', message: `Saved to ${created.category}` });
     }
 
     void refreshCategoriesOnly();
@@ -152,12 +161,11 @@ export default function ThoughtPage() {
 
       if (matchesActiveFilter) {
         setThoughts((prev) => prev.map((t) => (t.id === thoughtId ? updated : t)));
-        setLiveAnnouncement(`Updated thought in ${updated.category}.`);
+        announcePolite(`Updated thought in ${updated.category}.`);
       } else {
         setThoughts((prev) => prev.filter((t) => t.id !== thoughtId));
-        const message = `Moved to ${updated.category}`;
-        setNotice({ type: 'info', message });
-        setLiveAnnouncement(message);
+        clearPoliteAnnouncement();
+        setNotice({ type: 'info', message: `Moved to ${updated.category}` });
       }
 
       void refreshCategoriesOnly();
@@ -165,9 +173,8 @@ export default function ThoughtPage() {
     } catch (err) {
       if (err instanceof ApiError && err.isNotFound) {
         setThoughts((prev) => prev.filter((t) => t.id !== thoughtId));
-        const message = 'This thought was deleted elsewhere';
-        setNotice({ type: 'info', message });
-        setLiveAnnouncement(message);
+        clearPoliteAnnouncement();
+        setNotice({ type: 'info', message: 'This thought was deleted elsewhere' });
         void refreshCategoriesOnly();
         return null;
       }
@@ -180,6 +187,7 @@ export default function ThoughtPage() {
     deletingIdRef.current = target.id;
     setDeletingId(target.id);
     setNotice(null);
+    clearPoliteAnnouncement();
 
     const summary = summarizeThoughtForDialog(target.content, 32);
 
@@ -187,7 +195,7 @@ export default function ThoughtPage() {
       await apiClient.deleteThought(target.id);
       setThoughts((prev) => prev.filter((t) => t.id !== target.id));
       setDeleteTarget(null);
-      setLiveAnnouncement(`Deleted ${summary}.`);
+      announcePolite(`Deleted ${summary}.`);
       requestAnimationFrame(() => {
         const focusTarget =
           (activeCategory && filterButtonRefs.current[activeCategory]) ||
@@ -199,9 +207,8 @@ export default function ThoughtPage() {
       if (err instanceof ApiError && err.isNotFound) {
         setThoughts((prev) => prev.filter((t) => t.id !== target.id));
         setDeleteTarget(null);
-        const message = `Thought ${summary} was already deleted.`;
-        setNotice({ type: 'info', message });
-        setLiveAnnouncement(message);
+        clearPoliteAnnouncement();
+        setNotice({ type: 'info', message: `Thought ${summary} was already deleted.` });
         void refreshCategoriesOnly();
         requestAnimationFrame(() => {
           const focusTarget =
@@ -211,6 +218,7 @@ export default function ThoughtPage() {
         });
       } else {
         setDeleteTarget(null);
+        clearPoliteAnnouncement();
         setNotice({
           type: 'error',
           message: err?.message || `Failed to delete ${summary}.`,
@@ -240,8 +248,10 @@ export default function ThoughtPage() {
       />
 
       <main className="kavitha-page-enter mx-auto max-w-4xl space-y-6 px-5 py-8 sm:px-8">
-        <div className="sr-only" aria-live="polite">
-          {liveAnnouncement}
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
+          {liveAnnouncement.message ? (
+            <span key={liveAnnouncement.seq}>{liveAnnouncement.message}</span>
+          ) : null}
         </div>
 
         <ThoughtCapture
@@ -339,6 +349,7 @@ export default function ThoughtPage() {
               <ThoughtCard
                 key={thought.id}
                 thought={thought}
+                suggestions={suggestions}
                 deleting={deletingId === thought.id}
                 onSaveEdit={handleSaveEdit}
                 onRequestDelete={(target) => {

@@ -113,6 +113,7 @@ export default function BlogLibrary() {
     deletingIdRef.current = target.id;
     setDeletingId(target.id);
     setDeleteNotice(null);
+    setLiveAnnouncement('');
 
     try {
       await apiClient.deleteBlog(target.id);
@@ -131,7 +132,7 @@ export default function BlogLibrary() {
           type: 'info',
           message: `"${displayTitle}" was already deleted.`,
         });
-        setLiveAnnouncement(`"${displayTitle}" was already deleted.`);
+        setLiveAnnouncement('');
         requestAnimationFrame(() => {
           filterButtonRefs.current[activeFilter]?.focus();
         });
@@ -170,7 +171,7 @@ export default function BlogLibrary() {
       />
 
       <main className="kavitha-page-enter mx-auto max-w-5xl px-5 py-8 sm:px-8">
-        <div className="sr-only" aria-live="polite">
+        <div className="sr-only" aria-live="polite" aria-atomic="true">
           {liveAnnouncement}
         </div>
 

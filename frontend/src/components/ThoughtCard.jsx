@@ -55,6 +55,22 @@ export default function ThoughtCard({
 
   const canSave = !saving && !isContentEmpty && !isContentOverLimit && !isCategoryOverLimit;
 
+  const contentHelpId = `edit-thought-content-help-${thought.id}`;
+  const contentErrorId = `edit-thought-content-error-${thought.id}`;
+  const submitErrorId = `edit-thought-submit-error-${thought.id}`;
+  const categoryErrorId = `edit-thought-category-error-${thought.id}`;
+  const categorySuggestionsId = Array.isArray(suggestions)
+    ? `edit-thought-category-suggestions-${thought.id}`
+    : 'thought-category-suggestions';
+
+  const editContentDescribedBy = [
+    contentHelpId,
+    isContentOverLimit ? contentErrorId : null,
+    editError ? submitErrorId : null,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   const handleSave = async (e) => {
     e?.preventDefault();
     if (!canSave) return;
@@ -62,11 +78,18 @@ export default function ThoughtCard({
     setSaving(true);
     setEditError('');
     try {
-      await onSaveEdit(thought.id, {
+      const saved = await onSaveEdit(thought.id, {
         content: normalizedContent,
         category: normalizedCategory,
       });
       setEditing(false);
+      if (saved !== null) {
+        requestAnimationFrame(() => {
+          if (editButtonRef.current?.isConnected) {
+            editButtonRef.current.focus();
+          }
+        });
+      }
     } catch (err) {
       setEditError(err?.message || 'Unable to update thought. Please try again.');
     } finally {
@@ -106,16 +129,21 @@ export default function ThoughtCard({
               }}
               rows={3}
               autoFocus
+              aria-required="true"
+              aria-invalid={isContentOverLimit || Boolean(editError)}
+              aria-describedby={editContentDescribedBy}
               className="kavitha-input mt-1.5 w-full resize-y rounded-lg px-3 py-2 text-sm leading-relaxed"
             />
             <div className="mt-1 flex items-center justify-between text-xs">
-              <span className="text-[#71717A]">Esc to cancel · Ctrl+Enter to save</span>
+              <span id={contentHelpId} className="text-[#71717A]">
+                Esc to cancel · Ctrl+Enter to save
+              </span>
               <span className={isContentOverLimit ? 'font-semibold text-[#BD0000]' : 'text-[#71717A]'}>
                 {contentLength.toLocaleString()} / 10,000
               </span>
             </div>
             {isContentOverLimit && (
-              <p role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
+              <p id={contentErrorId} role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
                 Thought exceeds the 10,000 character limit.
               </p>
             )}
@@ -132,17 +160,26 @@ export default function ThoughtCard({
               <input
                 id={`edit-thought-category-${thought.id}`}
                 type="text"
-                list="thought-category-suggestions"
+                list={categorySuggestionsId}
                 value={editCategory}
                 onChange={(e) => {
                   setEditCategory(e.target.value);
                   if (editError) setEditError('');
                 }}
+                aria-invalid={isCategoryOverLimit}
+                aria-describedby={isCategoryOverLimit ? categoryErrorId : undefined}
                 placeholder="General"
                 className="kavitha-input mt-1 w-full rounded-lg px-3 py-1.5 text-sm"
               />
+              {Array.isArray(suggestions) && (
+                <datalist id={categorySuggestionsId}>
+                  {suggestions.map((item) => (
+                    <option key={item} value={item} />
+                  ))}
+                </datalist>
+              )}
               {isCategoryOverLimit && (
-                <p role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
+                <p id={categoryErrorId} role="alert" className="mt-1 text-xs font-medium text-[#BD0000]">
                   Category must be 60 characters or fewer.
                 </p>
               )}
@@ -179,7 +216,7 @@ export default function ThoughtCard({
           </div>
 
           {editError && (
-            <p role="alert" className="text-xs font-medium text-[#BD0000]">
+            <p id={submitErrorId} role="alert" className="text-xs font-medium text-[#BD0000]">
               {editError}
             </p>
           )}
@@ -191,8 +228,8 @@ export default function ThoughtCard({
   return (
     <article className="kavitha-card rounded-xl p-5 transition-all duration-150 hover:border-[#D4D4D8] hover:shadow-[0_4px_14px_-4px_rgba(10,10,10,0.06)]">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-medium text-[#0A0A0A]">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <span className="inline-flex max-w-full items-center rounded-full border border-[#E5E5E5] bg-[#FAFAFA] px-2.5 py-0.5 text-xs font-medium text-[#0A0A0A] [overflow-wrap:anywhere]">
             {thought.category}
           </span>
           <time

@@ -93,7 +93,8 @@
 
   .kavitha-input:focus {
     border-color: #BD0000;
-    outline: none;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
     box-shadow: 0 0 0 3px rgba(189, 0, 0, 0.08);
   }
 
@@ -136,7 +137,8 @@
   font-size: 1.075rem;
   line-height: 1.8;
   color: #0A0A0A;
-  outline: none;
+  outline: 2px solid transparent;
+  overflow-wrap: anywhere;
   min-height: 24rem;
 }
 

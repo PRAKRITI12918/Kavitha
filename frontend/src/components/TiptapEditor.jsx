@@ -121,9 +121,9 @@ const TiptapEditor = forwardRef(function TiptapEditor(
   );
 
   return (
-    <div className="kavitha-card overflow-hidden rounded-xl transition-colors focus-within:border-[#D4D4D8]">
+    <div className="kavitha-card min-w-0 overflow-hidden rounded-xl transition-colors focus-within:border-[#BD0000] focus-within:ring-2 focus-within:ring-[#BD0000]/15">
       <EditorToolbar editor={editor} disabled={!editable} />
-      <EditorContent editor={editor} />
+      <EditorContent editor={editor} className="min-w-0" />
     </div>
   );
 });
