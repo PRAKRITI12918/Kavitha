@@ -41,7 +41,7 @@ export default function Sidebar({ isOpen, onClose }) {
             </span>
             <div>
               <span className="block font-serif text-lg font-semibold tracking-tight text-[#252720]">
-                Quillora
+                Kavitha
               </span>
               <span className="block text-[11px] tracking-wide text-[#5F6258]">
                 Personal Writing Studio

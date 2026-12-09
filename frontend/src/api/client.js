@@ -48,7 +48,7 @@ async function request(path, options = {}) {
     }
     throw new ApiError({
       status: 0,
-      message: 'Unable to reach Quillora server. Check that the backend is running.',
+      message: 'Unable to reach Kavitha server. Check that the backend is running.',
       details: {},
       isNetworkError: true,
     });
