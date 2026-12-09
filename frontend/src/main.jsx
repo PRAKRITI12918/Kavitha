@@ -9,10 +9,13 @@ import '@fontsource/lora/500.css';
 import '@fontsource/lora/600.css';
 import '@fontsource/lora/700.css';
 import './index.css';
-import App from './App.jsx';
+import App, { nonEditorRouteLoaders } from './App.jsx';
+import { scheduleIdlePrefetch } from './prefetchRoutes.js';
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <App />
   </StrictMode>
 );
+
+scheduleIdlePrefetch(nonEditorRouteLoaders);

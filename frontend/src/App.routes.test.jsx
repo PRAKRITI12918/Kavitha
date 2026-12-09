@@ -241,7 +241,6 @@ describe('App routes characterization', () => {
   });
 
   it('keeps a single editor mount across /blogs/new -> /blogs/{id} first save through the real route table', async () => {
-    vi.useFakeTimers({ shouldAdvanceTime: true });
     const createDeferred = deferred();
     let postCount = 0;
 
@@ -269,8 +268,12 @@ describe('App routes characterization', () => {
     const titleInput = await screen.findByLabelText('Blog title');
     const bodyInput = screen.getByLabelText('Blog content editor');
 
-    expect(stubStats.mounts).toBe(1);
+    await waitFor(() => {
+      expect(stubStats.mounts).toBe(1);
+    });
     expect(stubStats.unmounts).toBe(0);
+
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     bodyInput.focus();
     expect(document.activeElement).toBe(bodyInput);
 
