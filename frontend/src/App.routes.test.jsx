@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
 const stubStats = vi.hoisted(() => ({
@@ -307,5 +308,19 @@ describe('App routes characterization', () => {
     expect(document.activeElement).toBe(bodyInput);
     expect(bodyInput).toHaveValue('Test body plus in-flight');
     expect(postCount).toBe(1);
+  });
+
+  it('navigates between eager Dashboard and lazy routes through the real route table', async () => {
+    installDefaultFetchMock();
+    const user = userEvent.setup();
+    renderAt('/');
+
+    expect(await screen.findByRole('heading', { name: 'Writing Desk' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /Writing Library/i }));
+    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /^Settings$/i }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
   });
 });
