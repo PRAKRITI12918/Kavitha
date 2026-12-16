@@ -23,10 +23,10 @@ export const appRoutes = [
     element: <StudioLayout />,
     children: [
       { index: true, element: <Dashboard /> },
-      { path: 'blogs', element: <LazyRoute load={loadBlogLibrary} /> },
-      { path: 'blogs/:id', element: <LazyRoute load={loadBlogEditorPage} /> },
-      { path: 'thoughts', element: <LazyRoute load={loadThoughtPage} /> },
-      { path: 'settings', element: <LazyRoute load={loadSettingsPage} /> },
+      { path: 'blogs', element: <LazyRoute key="blogs" load={loadBlogLibrary} /> },
+      { path: 'blogs/:id', element: <LazyRoute key="blog-editor" load={loadBlogEditorPage} /> },
+      { path: 'thoughts', element: <LazyRoute key="thoughts" load={loadThoughtPage} /> },
+      { path: 'settings', element: <LazyRoute key="settings" load={loadSettingsPage} /> },
     ],
   },
 ];

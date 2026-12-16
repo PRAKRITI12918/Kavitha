@@ -326,4 +326,148 @@ describe('App routes characterization', () => {
     await user.click(screen.getByRole('link', { name: /^Settings$/i }));
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
   });
+
+  it('renders BlogEditorPage on direct /blogs/new load', async () => {
+    installDefaultFetchMock();
+    renderAt('/blogs/new');
+    expect(await screen.findByRole('heading', { name: 'New Blog' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Blog title')).toHaveValue('');
+    expect(screen.getByLabelText('Blog content editor')).toBeInTheDocument();
+  });
+
+  it('navigates directly between lazy routes across Blogs, Thoughts, Settings, and Blog Editor', async () => {
+    const blogItem = {
+      id: 'blog-1',
+      title: 'Test title',
+      excerpt: 'Test body',
+      status: 'DRAFT',
+      wordCount: 2,
+      updatedAt: '2026-12-06T10:05:00Z',
+    };
+
+    const requestedUrls = [];
+    globalThis.fetch = vi.fn((url, init = {}) => {
+      const method = init.method || 'GET';
+      requestedUrls.push(`${method} ${url}`);
+      if (url === '/api/blogs' && method === 'GET') {
+        return Promise.resolve(jsonResponse([blogItem]));
+      }
+      if (url === '/api/blogs/blog-1' && method === 'GET') {
+        return Promise.resolve(
+          jsonResponse({
+            ...blogItem,
+            contentJson: makeDoc('Test body'),
+            plainText: 'Test body',
+            sourceIds: [],
+            thoughtIds: [],
+            version: 1,
+            createdAt: '2026-12-06T10:00:00Z',
+          })
+        );
+      }
+      if (url === '/api/thoughts' && method === 'GET') {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url === '/api/thoughts/categories' && method === 'GET') {
+        return Promise.resolve(jsonResponse([]));
+      }
+      if (url === '/api/preferences' && method === 'GET') {
+        return Promise.resolve(
+          jsonResponse({
+            defaultTone: 'NEUTRAL',
+            writingStyle: 'CLEAR_AND_CONCISE',
+            customInstructions: '',
+            updatedAt: null,
+            toneOptions: [{ value: 'NEUTRAL', label: 'Neutral' }],
+            styleOptions: [{ value: 'CLEAR_AND_CONCISE', label: 'Clear and concise' }],
+          })
+        );
+      }
+      return Promise.reject(new Error(`Unexpected request: ${method} ${url}`));
+    });
+
+    const user = userEvent.setup();
+    const { router } = renderAt('/blogs');
+
+    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Test title/i })).toBeInTheDocument();
+
+    // /blogs -> /thoughts
+    await user.click(screen.getByRole('link', { name: /^Thoughts$/i }));
+    expect(router.state.location.pathname).toBe('/thoughts');
+    expect(await screen.findByRole('heading', { name: 'Thought Collection' })).toBeInTheDocument();
+    expect(requestedUrls).toContain('GET /api/thoughts');
+
+    // /thoughts -> /settings
+    await user.click(screen.getByRole('link', { name: /^Settings$/i }));
+    expect(router.state.location.pathname).toBe('/settings');
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+    expect(await screen.findByLabelText(/Default tone/i)).toHaveValue('NEUTRAL');
+    expect(requestedUrls).toContain('GET /api/preferences');
+
+    // /settings -> /blogs/new
+    await user.click(screen.getByRole('link', { name: 'New Blog' }));
+    expect(router.state.location.pathname).toBe('/blogs/new');
+    expect(await screen.findByRole('heading', { name: 'New Blog' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Blog title')).toHaveValue('');
+
+    // /blogs/new -> /blogs
+    await user.click(screen.getByRole('link', { name: /Writing Library/i }));
+    expect(router.state.location.pathname).toBe('/blogs');
+    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument();
+
+    // /blogs -> /blogs/blog-1
+    await user.click(await screen.findByRole('link', { name: /Test title/i }));
+    expect(router.state.location.pathname).toBe('/blogs/blog-1');
+    expect(await screen.findByLabelText('Blog title')).toHaveValue('Test title');
+    expect(screen.getByLabelText('Blog content editor')).toHaveValue('Test body');
+    expect(requestedUrls).toContain('GET /api/blogs/blog-1');
+  });
+
+  it('updates rendered lazy pages on browser Back and Forward history navigation', async () => {
+    installDefaultFetchMock();
+    const user = userEvent.setup();
+    const { router } = renderAt('/blogs');
+
+    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /^Thoughts$/i }));
+    expect(await screen.findByRole('heading', { name: 'Thought Collection' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /^Settings$/i }));
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'New Blog' }));
+    expect(await screen.findByRole('heading', { name: 'New Blog' })).toBeInTheDocument();
+
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(router.state.location.pathname).toBe('/settings');
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(router.state.location.pathname).toBe('/thoughts');
+    expect(await screen.findByRole('heading', { name: 'Thought Collection' })).toBeInTheDocument();
+
+    await act(async () => {
+      await router.navigate(-1);
+    });
+    expect(router.state.location.pathname).toBe('/blogs');
+    expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument();
+
+    await act(async () => {
+      await router.navigate(1);
+    });
+    expect(router.state.location.pathname).toBe('/thoughts');
+    expect(await screen.findByRole('heading', { name: 'Thought Collection' })).toBeInTheDocument();
+
+    await act(async () => {
+      await router.navigate(1);
+    });
+    expect(router.state.location.pathname).toBe('/settings');
+    expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+  });
 });

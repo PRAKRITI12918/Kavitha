@@ -1,10 +1,10 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
-import { Component } from 'react';
+import { Component, useEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes, Link } from 'react-router';
+import { MemoryRouter, Route, Routes, Link, createMemoryRouter, RouterProvider } from 'react-router';
 import LazyRoute from './LazyRoute.jsx';
 
 function deferred() {
@@ -177,5 +177,166 @@ describe('LazyRoute', () => {
     expect(await screen.findByText('Other route')).toBeInTheDocument();
 
     consoleErrorSpy.mockRestore();
+  });
+
+  it('unmounts previous page, shows LoadingState, and renders target page when switching between keyed LazyRoutes', async () => {
+    const firstPending = deferred();
+    const secondPending = deferred();
+    const loadA = vi.fn(() => firstPending.promise);
+    const loadB = vi.fn(() => secondPending.promise);
+    const events = [];
+
+    function PageA() {
+      useEffect(() => {
+        events.push('mount:A');
+        return () => events.push('unmount:A');
+      }, []);
+      return <h1>Page A</h1>;
+    }
+
+    function PageB() {
+      useEffect(() => {
+        events.push('mount:B');
+        return () => events.push('unmount:B');
+      }, []);
+      return <h1>Page B</h1>;
+    }
+
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/a',
+          element: (
+            <div>
+              <Link to="/b">Go B</Link>
+              <LazyRoute key="route-a" load={loadA} />
+            </div>
+          ),
+        },
+        {
+          path: '/b',
+          element: (
+            <div>
+              <Link to="/a">Go A</Link>
+              <LazyRoute key="route-b" load={loadB} />
+            </div>
+          ),
+        },
+      ],
+      { initialEntries: ['/a'] }
+    );
+
+    const user = userEvent.setup();
+    render(<RouterProvider router={router} />);
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    firstPending.resolve({ default: PageA });
+    expect(await screen.findByRole('heading', { name: 'Page A' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Go B' }));
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading…');
+    expect(screen.queryByRole('heading', { name: 'Page A' })).not.toBeInTheDocument();
+    expect(loadB).toHaveBeenCalledTimes(1);
+
+    secondPending.resolve({ default: PageB });
+    expect(await screen.findByRole('heading', { name: 'Page B' })).toBeInTheDocument();
+    expect(events).toEqual(['mount:A', 'unmount:A', 'mount:B']);
+  });
+
+  it('clears chunk-load error across keyed LazyRoutes and recovers when returning to retryable route', async () => {
+    const loadA = vi
+      .fn()
+      .mockRejectedValueOnce(new Error('Initial A failure'))
+      .mockResolvedValueOnce({
+        default: function RecoveredPageA() {
+          return <h1>Recovered A</h1>;
+        },
+      });
+    const loadB = vi.fn().mockResolvedValue({
+      default: function PageB() {
+        return <h1>Page B</h1>;
+      },
+    });
+
+    const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    const router = createMemoryRouter(
+      [
+        {
+          path: '/a',
+          element: (
+            <div>
+              <Link to="/b">Go B</Link>
+              <LazyRoute key="route-a" load={loadA} />
+            </div>
+          ),
+        },
+        {
+          path: '/b',
+          element: (
+            <div>
+              <Link to="/a">Back A</Link>
+              <LazyRoute key="route-b" load={loadB} />
+            </div>
+          ),
+        },
+      ],
+      { initialEntries: ['/a'] }
+    );
+
+    const user = userEvent.setup();
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not load page');
+
+    await user.click(screen.getByRole('link', { name: 'Go B' }));
+    expect(await screen.findByRole('heading', { name: 'Page B' })).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: 'Back A' }));
+    expect(await screen.findByRole('heading', { name: 'Recovered A' })).toBeInTheDocument();
+    expect(loadA).toHaveBeenCalledTimes(2);
+
+    consoleErrorSpy.mockRestore();
+  });
+
+  it('preserves child mount when staying on the same keyed LazyRoute across route params', async () => {
+    let mounts = 0;
+    let unmounts = 0;
+
+    function ParamPage() {
+      useEffect(() => {
+        mounts += 1;
+        return () => {
+          unmounts += 1;
+        };
+      }, []);
+      return (
+        <div>
+          <h1>Shared Editor</h1>
+          <Link to="/items/123">Update ID</Link>
+        </div>
+      );
+    }
+
+    const loadShared = vi.fn().mockResolvedValue({ default: ParamPage });
+    const router = createMemoryRouter(
+      [{ path: '/items/:id', element: <LazyRoute key="shared-item" load={loadShared} /> }],
+      { initialEntries: ['/items/new'] }
+    );
+
+    const user = userEvent.setup();
+    render(<RouterProvider router={router} />);
+
+    expect(await screen.findByRole('heading', { name: 'Shared Editor' })).toBeInTheDocument();
+    expect(mounts).toBe(1);
+    expect(unmounts).toBe(0);
+
+    await user.click(screen.getByRole('link', { name: 'Update ID' }));
+    expect(router.state.location.pathname).toBe('/items/123');
+    expect(screen.getByRole('heading', { name: 'Shared Editor' })).toBeInTheDocument();
+    expect(mounts).toBe(1);
+    expect(unmounts).toBe(0);
   });
 });
