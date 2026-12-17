@@ -934,4 +934,20 @@ describe('BlogEditorPage', () => {
       /Could not copy automatically/i
     );
   });
+
+  it('14. exposes explicit id, name, and associated labels on blog title input and status select', async () => {
+    globalThis.fetch = vi.fn();
+    renderEditorApp(['/blogs/new']);
+
+    const titleInput = await screen.findByLabelText('Blog title');
+    const statusSelect = screen.getByLabelText('Blog status');
+
+    expect(titleInput).toHaveAttribute('id', 'blog-title');
+    expect(titleInput).toHaveAttribute('name', 'title');
+    expect(document.querySelector('label[for="blog-title"]')).toBeInTheDocument();
+
+    expect(statusSelect).toHaveAttribute('id', 'blog-status');
+    expect(statusSelect).toHaveAttribute('name', 'status');
+    expect(document.querySelector('label[for="blog-status"]')).toBeInTheDocument();
+  });
 });

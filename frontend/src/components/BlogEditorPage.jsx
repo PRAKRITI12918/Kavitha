@@ -464,6 +464,7 @@ function BlogEditorSession({ routeId, sessionKey }) {
             </label>
             <select
               id="blog-status"
+              name="status"
               value={status}
               onChange={handleStatusChange}
               disabled={loading || Boolean(loadError) || isDeleted}
@@ -512,7 +513,12 @@ function BlogEditorSession({ routeId, sessionKey }) {
               </div>
             )}
 
+            <label htmlFor="blog-title" className="sr-only">
+              Blog title
+            </label>
             <input
+              id="blog-title"
+              name="title"
               type="text"
               value={title}
               onChange={handleTitleChange}

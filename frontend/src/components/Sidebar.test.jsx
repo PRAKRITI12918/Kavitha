@@ -52,6 +52,7 @@ function renderLayout(initialEntries = ['/']) {
           { index: true, element: <DummyPage title="Writing Desk" /> },
           { path: 'blogs', element: <DummyPage title="Library" /> },
           { path: 'blogs/new', element: <DummyPage title="New Blog" /> },
+          { path: 'blogs/:id', element: <DummyPage title="Edit Blog" /> },
           { path: 'thoughts', element: <DummyPage title="Thought Collection" /> },
           { path: 'settings', element: <DummyPage title="Settings" /> },
         ],
@@ -148,7 +149,7 @@ describe('Mobile Sidebar drawer accessibility & focus management', () => {
     expect(menuButton).toHaveFocus();
   });
 
-  it('navigates cleanly and closes drawer when clicking a drawer link on mobile', async () => {
+  it('navigates cleanly, clears focus before setting aria-hidden, and closes drawer when clicking a drawer link on mobile', async () => {
     installViewportMatchMedia(false);
     const user = userEvent.setup();
     renderLayout();
@@ -156,13 +157,74 @@ describe('Mobile Sidebar drawer accessibility & focus management', () => {
     const menuButton = screen.getByRole('button', { name: 'Open navigation menu' });
     await user.click(menuButton);
 
+    const aside = document.getElementById('studio-primary-sidebar');
+    let focusInsideWhenAriaHiddenSet = false;
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (
+          mutation.attributeName === 'aria-hidden' &&
+          aside.getAttribute('aria-hidden') === 'true'
+        ) {
+          focusInsideWhenAriaHiddenSet = aside.contains(document.activeElement);
+        }
+      }
+    });
+    observer.observe(aside, { attributes: true, attributeFilter: ['aria-hidden', 'inert'] });
+
     await user.click(screen.getByRole('link', { name: /Writing Library/i }));
+    observer.disconnect();
 
     expect(await screen.findByRole('heading', { name: 'Library' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open navigation menu' })).toHaveAttribute(
       'aria-expanded',
       'false'
     );
+    expect(aside).toHaveAttribute('aria-hidden', 'true');
+    expect(aside).toHaveAttribute('inert');
+    expect(aside.contains(document.activeElement)).toBe(false);
+    expect(focusInsideWhenAriaHiddenSet).toBe(false);
+  });
+
+  it('highlights only the matching navigation item across /blogs, /blogs?status=DRAFT, /blogs/new, and /blogs/{id}', () => {
+    installViewportMatchMedia(true);
+
+    // /blogs -> Writing Library active, New Blog inactive
+    renderLayout(['/blogs']);
+    const libraryOnBlogs = screen.getByRole('link', { name: /Writing Library/i });
+    const newBlogOnBlogs = screen.getByRole('link', { name: 'New Blog' });
+    expect(libraryOnBlogs).toHaveAttribute('aria-current', 'page');
+    expect(libraryOnBlogs.className).toContain('bg-[#FEF2F2]');
+    expect(libraryOnBlogs.className).toContain('text-[#BD0000]');
+    expect(newBlogOnBlogs).not.toHaveAttribute('aria-current');
+    cleanup();
+
+    // /blogs?status=DRAFT -> Writing Library stays active
+    renderLayout(['/blogs?status=DRAFT']);
+    const libraryFiltered = screen.getByRole('link', { name: /Writing Library/i });
+    const newBlogFiltered = screen.getByRole('link', { name: 'New Blog' });
+    expect(libraryFiltered).toHaveAttribute('aria-current', 'page');
+    expect(libraryFiltered.className).toContain('bg-[#FEF2F2]');
+    expect(newBlogFiltered).not.toHaveAttribute('aria-current');
+    cleanup();
+
+    // /blogs/new -> New Blog active, Writing Library inactive
+    renderLayout(['/blogs/new']);
+    const libraryOnNew = screen.getByRole('link', { name: /Writing Library/i });
+    const newBlogOnNew = screen.getByRole('link', { name: 'New Blog' });
+    expect(newBlogOnNew).toHaveAttribute('aria-current', 'page');
+    expect(libraryOnNew).not.toHaveAttribute('aria-current');
+    expect(libraryOnNew.className).not.toContain('bg-[#FEF2F2]');
+    expect(libraryOnNew.className).not.toContain('text-[#BD0000]');
+    cleanup();
+
+    // /blogs/{existingId} -> Writing Library active, New Blog inactive
+    renderLayout(['/blogs/blog-123']);
+    const libraryOnEdit = screen.getByRole('link', { name: /Writing Library/i });
+    const newBlogOnEdit = screen.getByRole('link', { name: 'New Blog' });
+    expect(libraryOnEdit).toHaveAttribute('aria-current', 'page');
+    expect(libraryOnEdit.className).toContain('bg-[#FEF2F2]');
+    expect(libraryOnEdit.className).toContain('text-[#BD0000]');
+    expect(newBlogOnEdit).not.toHaveAttribute('aria-current');
   });
 
   it('keeps sidebar accessible on desktop (>= 1024px) and reacts to viewport changes', () => {

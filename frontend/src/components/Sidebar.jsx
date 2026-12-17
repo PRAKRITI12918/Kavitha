@@ -1,16 +1,35 @@
-import { useEffect, useRef, useState } from 'react';
-import { NavLink, Link, useNavigate } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { LayoutDashboard, BookOpen, Lightbulb, PenLine, Settings, Sparkles, X } from 'lucide-react';
 import logoExtractedSrc from '../assets/splash/logo-1-extracted.png';
 
 export const SIDEBAR_DRAWER_ID = 'studio-primary-sidebar';
 
 const navItems = [
-  { to: '/', label: 'Home', icon: LayoutDashboard, end: true },
+  { to: '/', label: 'Home', icon: LayoutDashboard },
   { to: '/blogs', label: 'Writing Library', icon: BookOpen },
   { to: '/thoughts', label: 'Thoughts', icon: Lightbulb },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];
+
+function normalizePathname(pathname) {
+  if (!pathname || pathname === '/') return '/';
+  return pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+}
+
+function isNavItemActive(itemTo, pathname) {
+  const currentPath = normalizePathname(pathname);
+  if (itemTo === '/') {
+    return currentPath === '/';
+  }
+  if (itemTo === '/blogs') {
+    return (
+      currentPath === '/blogs' ||
+      (currentPath.startsWith('/blogs/') && currentPath !== '/blogs/new')
+    );
+  }
+  return currentPath === itemTo || currentPath.startsWith(`${itemTo}/`);
+}
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -43,6 +62,7 @@ export default function Sidebar({
   returnFocusRef,
 }) {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const [isDesktop, setIsDesktop] = useState(getIsDesktop);
 
   const asideRef = useRef(null);
@@ -79,6 +99,36 @@ export default function Sidebar({
   const isMobileDrawerClosed = !isDesktop && !isOpen;
   const hiddenTabIndex = isMobileDrawerClosed ? -1 : undefined;
 
+  const blurFocusInsideDrawer = useCallback(() => {
+    const active = document.activeElement;
+    if (
+      asideRef.current &&
+      active &&
+      asideRef.current.contains(active) &&
+      typeof active.blur === 'function'
+    ) {
+      active.blur();
+    }
+  }, []);
+
+  const restoreOrBlurDrawerFocus = useCallback(
+    (shouldRestore) => {
+      const target = previousFocusRef.current;
+      previousFocusRef.current = null;
+      if (
+        shouldRestore &&
+        target &&
+        target.isConnected &&
+        typeof target.focus === 'function'
+      ) {
+        target.focus();
+      } else {
+        blurFocusInsideDrawer();
+      }
+    },
+    [blurFocusInsideDrawer]
+  );
+
   useEffect(() => {
     if (isMobileOpen) {
       if (!wasMobileOpenRef.current) {
@@ -101,6 +151,8 @@ export default function Sidebar({
           }
           e.preventDefault();
           skipRestoreOnCloseRef.current = false;
+          wasMobileOpenRef.current = false;
+          restoreOrBlurDrawerFocus(true);
           onCloseRef.current?.();
           return;
         }
@@ -144,36 +196,40 @@ export default function Sidebar({
       wasMobileOpenRef.current = false;
       const shouldRestore = !skipRestoreOnCloseRef.current;
       skipRestoreOnCloseRef.current = false;
-      const target = previousFocusRef.current;
-      previousFocusRef.current = null;
-      if (
-        shouldRestore &&
-        target &&
-        target.isConnected &&
-        typeof target.focus === 'function'
-      ) {
-        target.focus();
-      }
+      restoreOrBlurDrawerFocus(shouldRestore);
     }
-  }, [isMobileOpen]);
+  }, [isMobileOpen, restoreOrBlurDrawerFocus]);
 
   const handleDismiss = () => {
     skipRestoreOnCloseRef.current = false;
+    wasMobileOpenRef.current = false;
+    restoreOrBlurDrawerFocus(true);
     onClose?.();
   };
 
   const handleNavigate = () => {
     skipRestoreOnCloseRef.current = true;
+    wasMobileOpenRef.current = false;
+    if (!isDesktop) {
+      // Remove focus from the clicked link before React applies aria-hidden/inert to <aside>.
+      blurFocusInsideDrawer();
+    }
     onClose?.();
   };
 
   const handleCaptureThought = () => {
     skipRestoreOnCloseRef.current = true;
+    wasMobileOpenRef.current = false;
+    if (!isDesktop) {
+      blurFocusInsideDrawer();
+    }
     onClose?.();
     navigate('/thoughts', {
       state: { focusCaptureToken: `${Date.now()}-${Math.random()}` },
     });
   };
+
+  const isNewBlogRoute = normalizePathname(pathname) === '/blogs/new';
 
   return (
     <>
@@ -231,7 +287,10 @@ export default function Sidebar({
             to="/blogs/new"
             onClick={handleNavigate}
             tabIndex={hiddenTabIndex}
-            className="kavitha-btn-primary flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium"
+            aria-current={isNewBlogRoute ? 'page' : undefined}
+            className={`kavitha-btn-primary flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium ${
+              isNewBlogRoute ? 'ring-2 ring-[#BD0000]/30 ring-offset-2' : ''
+            }`}
           >
             <PenLine className="h-4 w-4" />
             <span>New Blog</span>
@@ -249,40 +308,37 @@ export default function Sidebar({
         </div>
 
         <nav className="mt-6 flex-1 space-y-1 px-3">
-          {navItems.map(({ to, label, icon: Icon, end }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={end}
-              onClick={handleNavigate}
-              tabIndex={hiddenTabIndex}
-              className={({ isActive }) =>
-                `group flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-all duration-150 ${
+          {navItems.map(({ to, label, icon: Icon }) => {
+            const isActive = isNavItemActive(to, pathname);
+            return (
+              <Link
+                key={to}
+                to={to}
+                onClick={handleNavigate}
+                tabIndex={hiddenTabIndex}
+                aria-current={isActive ? 'page' : undefined}
+                className={`group flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-all duration-150 ${
                   isActive
                     ? 'bg-[#FEF2F2] font-semibold text-[#BD0000]'
                     : 'font-medium text-[#0A0A0A] hover:translate-x-0.5 hover:bg-[#FAFAFA]'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <Icon
-                    className={`h-4 w-4 shrink-0 transition-colors ${
-                      isActive ? 'text-[#BD0000]' : 'text-[#4A4A4F] group-hover:text-[#0A0A0A]'
-                    }`}
-                    strokeWidth={1.85}
+                }`}
+              >
+                <Icon
+                  className={`h-4 w-4 shrink-0 transition-colors ${
+                    isActive ? 'text-[#BD0000]' : 'text-[#4A4A4F] group-hover:text-[#0A0A0A]'
+                  }`}
+                  strokeWidth={1.85}
+                />
+                <span>{label}</span>
+                {isActive && (
+                  <span
+                    className="ml-auto h-1.5 w-1.5 rounded-full bg-[#BD0000]"
+                    aria-hidden="true"
                   />
-                  <span>{label}</span>
-                  {isActive && (
-                    <span
-                      className="ml-auto h-1.5 w-1.5 rounded-full bg-[#BD0000]"
-                      aria-hidden="true"
-                    />
-                  )}
-                </>
-              )}
-            </NavLink>
-          ))}
+                )}
+              </Link>
+            );
+          })}
         </nav>
 
         <div className="border-t border-[#E5E5E5] bg-[#FAFAFA] px-5 py-4">
