@@ -90,6 +90,13 @@ public class GlobalExceptionHandler {
                 ));
     }
 
+    @ExceptionHandler(UpstreamServiceException.class)
+    public ResponseEntity<ApiErrorResponse> handleUpstreamError(UpstreamServiceException ex) {
+        log.warn("Upstream service error ({}): {}", ex.getStatus().value(), ex.getMessage());
+        return ResponseEntity.status(ex.getStatus())
+                .body(new ApiErrorResponse(ex.getStatus().value(), ex.getMessage(), ex.getDetails()));
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception ex) {
         log.error("Unexpected server error", ex);
