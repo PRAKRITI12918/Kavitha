@@ -1,6 +1,7 @@
 package com.quillora.controller;
 
 import com.quillora.dto.AddSourceRequest;
+import com.quillora.dto.GenerateBlogRequest;
 import com.quillora.dto.GenerationRunResponse;
 import com.quillora.dto.ResearchBriefResponse;
 import com.quillora.dto.ResearchBriefUpdateRequest;
@@ -8,6 +9,7 @@ import com.quillora.dto.ResearchProjectCreateRequest;
 import com.quillora.dto.ResearchProjectDetailResponse;
 import com.quillora.dto.ResearchProjectSummaryResponse;
 import com.quillora.dto.SourceResponse;
+import com.quillora.service.BlogGenerationService;
 import com.quillora.service.ResearchBriefService;
 import com.quillora.service.ResearchOrchestratorService;
 import jakarta.validation.Valid;
@@ -30,13 +32,16 @@ public class ResearchController {
 
     private final ResearchOrchestratorService orchestratorService;
     private final ResearchBriefService briefService;
+    private final BlogGenerationService blogGenerationService;
 
     public ResearchController(
             ResearchOrchestratorService orchestratorService,
-            ResearchBriefService briefService
+            ResearchBriefService briefService,
+            BlogGenerationService blogGenerationService
     ) {
         this.orchestratorService = orchestratorService;
         this.briefService = briefService;
+        this.blogGenerationService = blogGenerationService;
     }
 
     @PostMapping("/projects")
@@ -82,6 +87,15 @@ public class ResearchController {
             @Valid @RequestBody ResearchBriefUpdateRequest request
     ) {
         return briefService.updateBrief(id, request);
+    }
+
+    @PostMapping("/projects/{id}/generate-blog")
+    @ResponseStatus(HttpStatus.ACCEPTED)
+    public GenerationRunResponse generateBlog(
+            @PathVariable String id,
+            @Valid @RequestBody(required = false) GenerateBlogRequest request
+    ) {
+        return blogGenerationService.startBlogGeneration(id, request);
     }
 
     @GetMapping("/runs/{runId}")

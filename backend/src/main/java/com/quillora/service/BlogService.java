@@ -55,6 +55,33 @@ public class BlogService {
         return toResponse(blogRepository.save(blog));
     }
 
+    public BlogResponse createDraftFromResearch(
+            String rawTitle,
+            Map<String, Object> contentJson,
+            List<String> sourceIds,
+            List<String> thoughtIds
+    ) {
+        contentProcessor.validateContentJson(contentJson);
+        String plainText = contentProcessor.extractPlainText(contentJson);
+        String normalizedTitle = normalizeTitle(rawTitle);
+        if (normalizedTitle.isEmpty() && plainText.isBlank()) {
+            throw new BadRequestException("Generated draft cannot be empty");
+        }
+        String finalTitle = normalizedTitle.isEmpty() ? "Untitled Draft" : normalizedTitle;
+
+        Blog blog = new Blog();
+        blog.setTitle(finalTitle);
+        blog.setContentJson(contentJson);
+        blog.setPlainText(plainText);
+        blog.setExcerpt(contentProcessor.createExcerpt(plainText));
+        blog.setWordCount(contentProcessor.countWords(plainText));
+        blog.setStatus(BlogStatus.DRAFT);
+        blog.setSourceIds(sourceIds != null ? new ArrayList<>(sourceIds) : new ArrayList<>());
+        blog.setThoughtIds(thoughtIds != null ? new ArrayList<>(thoughtIds) : new ArrayList<>());
+
+        return toResponse(blogRepository.save(blog));
+    }
+
     public BlogResponse getById(String id) {
         Blog blog = blogRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Blog not found: " + id));

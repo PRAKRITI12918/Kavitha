@@ -119,4 +119,32 @@ class BlogServiceTest {
         assertEquals(List.of("src-1"), existing.getSourceIds());
         assertEquals(List.of("t-1"), existing.getThoughtIds());
     }
+
+    @Test
+    void createsResearchDraftWithLinkedSourceAndThoughtIds() {
+        Map<String, Object> doc = Map.of(
+                "type", "doc",
+                "content", List.of(
+                        Map.of("type", "paragraph",
+                                "content", List.of(Map.of("type", "text", "text", "Research backed intro.")))
+                )
+        );
+        when(blogRepository.save(any(Blog.class))).thenAnswer(inv -> {
+            Blog saved = inv.getArgument(0);
+            saved.setId("blog-res-1");
+            return saved;
+        });
+
+        BlogResponse response = blogService.createDraftFromResearch(
+                "Java Collections Draft",
+                doc,
+                List.of("src-1", "src-2"),
+                List.of("th-1")
+        );
+
+        assertEquals("blog-res-1", response.id());
+        assertEquals(BlogStatus.DRAFT, response.status());
+        assertEquals(List.of("src-1", "src-2"), response.sourceIds());
+        assertEquals(List.of("th-1"), response.thoughtIds());
+    }
 }
