@@ -70,34 +70,13 @@ export default function Sidebar({
   const previousFocusRef = useRef(null);
   const wasMobileOpenRef = useRef(false);
   const skipRestoreOnCloseRef = useRef(false);
+  const isOpenRef = useRef(isOpen);
   const onCloseRef = useRef(onClose);
   const returnFocusRefValue = useRef(returnFocusRef);
 
+  isOpenRef.current = isOpen;
   onCloseRef.current = onClose;
   returnFocusRefValue.current = returnFocusRef;
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      setIsDesktop(getIsDesktop());
-      return;
-    }
-
-    const mediaQuery = window.matchMedia('(min-width: 1024px)');
-    const syncViewport = () => setIsDesktop(mediaQuery.matches);
-    syncViewport();
-
-    if (typeof mediaQuery.addEventListener === 'function') {
-      mediaQuery.addEventListener('change', syncViewport);
-      return () => mediaQuery.removeEventListener('change', syncViewport);
-    }
-
-    mediaQuery.addListener?.(syncViewport);
-    return () => mediaQuery.removeListener?.(syncViewport);
-  }, []);
-
-  const isMobileOpen = !isDesktop && Boolean(isOpen);
-  const isMobileDrawerClosed = !isDesktop && !isOpen;
-  const hiddenTabIndex = isMobileDrawerClosed ? -1 : undefined;
 
   const blurFocusInsideDrawer = useCallback(() => {
     const active = document.activeElement;
@@ -110,6 +89,35 @@ export default function Sidebar({
       active.blur();
     }
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      setIsDesktop(getIsDesktop());
+      return;
+    }
+
+    const mediaQuery = window.matchMedia('(min-width: 1024px)');
+    const syncViewport = () => {
+      if (!mediaQuery.matches && !isOpenRef.current) {
+        // Clear any focused desktop sidebar link before React applies aria-hidden/inert.
+        blurFocusInsideDrawer();
+      }
+      setIsDesktop(mediaQuery.matches);
+    };
+    syncViewport();
+
+    if (typeof mediaQuery.addEventListener === 'function') {
+      mediaQuery.addEventListener('change', syncViewport);
+      return () => mediaQuery.removeEventListener('change', syncViewport);
+    }
+
+    mediaQuery.addListener?.(syncViewport);
+    return () => mediaQuery.removeListener?.(syncViewport);
+  }, [blurFocusInsideDrawer]);
+
+  const isMobileOpen = !isDesktop && Boolean(isOpen);
+  const isMobileDrawerClosed = !isDesktop && !isOpen;
+  const hiddenTabIndex = isMobileDrawerClosed ? -1 : undefined;
 
   const restoreOrBlurDrawerFocus = useCallback(
     (shouldRestore) => {
@@ -207,20 +215,26 @@ export default function Sidebar({
     onClose?.();
   };
 
-  const handleNavigate = () => {
+  const handleNavigate = (event) => {
     skipRestoreOnCloseRef.current = true;
     wasMobileOpenRef.current = false;
     if (!isDesktop) {
       // Remove focus from the clicked link before React applies aria-hidden/inert to <aside>.
+      if (typeof event?.currentTarget?.blur === 'function') {
+        event.currentTarget.blur();
+      }
       blurFocusInsideDrawer();
     }
     onClose?.();
   };
 
-  const handleCaptureThought = () => {
+  const handleCaptureThought = (event) => {
     skipRestoreOnCloseRef.current = true;
     wasMobileOpenRef.current = false;
     if (!isDesktop) {
+      if (typeof event?.currentTarget?.blur === 'function') {
+        event.currentTarget.blur();
+      }
       blurFocusInsideDrawer();
     }
     onClose?.();

@@ -236,11 +236,31 @@ describe('Mobile Sidebar drawer accessibility & focus management', () => {
     expect(aside).not.toHaveAttribute('aria-hidden');
     expect(screen.getByRole('link', { name: /^Settings$/i })).toBeVisible();
 
+    const homeLink = screen.getByRole('link', { name: /^Home$/i });
+    homeLink.focus();
+    expect(homeLink).toHaveFocus();
+
+    let focusInsideWhenAriaHiddenSet = false;
+    const observer = new MutationObserver((mutations) => {
+      for (const mutation of mutations) {
+        if (
+          mutation.attributeName === 'aria-hidden' &&
+          aside.getAttribute('aria-hidden') === 'true'
+        ) {
+          focusInsideWhenAriaHiddenSet = aside.contains(document.activeElement);
+        }
+      }
+    });
+    observer.observe(aside, { attributes: true, attributeFilter: ['aria-hidden', 'inert'] });
+
     act(() => {
       viewport.setDesktop(false);
     });
+    observer.disconnect();
     expect(aside).toHaveAttribute('inert');
     expect(aside).toHaveAttribute('aria-hidden', 'true');
+    expect(aside.contains(document.activeElement)).toBe(false);
+    expect(focusInsideWhenAriaHiddenSet).toBe(false);
 
     act(() => {
       viewport.setDesktop(true);
