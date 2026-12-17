@@ -10,6 +10,7 @@ export const loadBlogLibrary = () => import('./components/BlogLibrary.jsx');
 export const loadBlogEditorPage = () => import('./components/BlogEditorPage.jsx');
 export const loadThoughtPage = () => import('./components/ThoughtPage.jsx');
 export const loadSettingsPage = () => import('./components/SettingsPage.jsx');
+export const loadResearchWorkspacePage = () => import('./components/ResearchWorkspacePage.jsx');
 
 export const nonEditorRouteLoaders = [
   loadBlogLibrary,
@@ -23,6 +24,8 @@ export const appRoutes = [
     element: <StudioLayout />,
     children: [
       { index: true, element: <Dashboard /> },
+      { path: 'research', element: <LazyRoute key="research" load={loadResearchWorkspacePage} /> },
+      { path: 'research/:id', element: <LazyRoute key="research" load={loadResearchWorkspacePage} /> },
       { path: 'blogs', element: <LazyRoute key="blogs" load={loadBlogLibrary} /> },
       { path: 'blogs/:id', element: <LazyRoute key="blog-editor" load={loadBlogEditorPage} /> },
       { path: 'thoughts', element: <LazyRoute key="thoughts" load={loadThoughtPage} /> },

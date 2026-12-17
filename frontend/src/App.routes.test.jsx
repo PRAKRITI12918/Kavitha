@@ -143,6 +143,12 @@ function installDefaultFetchMock() {
         })
       );
     }
+    if (url === '/api/research/projects' && method === 'GET') {
+      return Promise.resolve(jsonResponse([]));
+    }
+    if (url === '/api/ai/providers' && method === 'GET') {
+      return Promise.resolve(jsonResponse([]));
+    }
     if (url === '/api/blogs' && method === 'GET') {
       return Promise.resolve(jsonResponse([]));
     }
@@ -469,5 +475,9 @@ describe('App routes characterization', () => {
     });
     expect(router.state.location.pathname).toBe('/settings');
     expect(await screen.findByRole('heading', { name: 'Settings' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('link', { name: /^Research$/i }));
+    expect(router.state.location.pathname).toBe('/research');
+    expect(await screen.findByRole('heading', { name: 'Research Studio' })).toBeInTheDocument();
   });
 });

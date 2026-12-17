@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { LayoutDashboard, BookOpen, Lightbulb, PenLine, Settings, Sparkles, X } from 'lucide-react';
+import { LayoutDashboard, BookOpen, Lightbulb, PenLine, Search, Settings, Sparkles, X } from 'lucide-react';
 import logoExtractedSrc from '../assets/splash/logo-1-extracted.png';
 
 export const SIDEBAR_DRAWER_ID = 'studio-primary-sidebar';
 
 const navItems = [
   { to: '/', label: 'Home', icon: LayoutDashboard },
+  { to: '/research', label: 'Research', icon: Search },
   { to: '/blogs', label: 'Writing Library', icon: BookOpen },
   { to: '/thoughts', label: 'Thoughts', icon: Lightbulb },
   { to: '/settings', label: 'Settings', icon: Settings },

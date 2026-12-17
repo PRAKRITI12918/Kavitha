@@ -6,6 +6,7 @@ import { formatRelativeDate } from '../utils/blogFormatters.js';
 import Header from './Header.jsx';
 import ErrorState from './ErrorState.jsx';
 import ConfirmationDialog from './ConfirmationDialog.jsx';
+import ProviderSettingsPanel from './ProviderSettingsPanel.jsx';
 
 const MAX_INSTRUCTIONS_LENGTH = 1000;
 
@@ -48,6 +49,7 @@ function SettingsSkeleton() {
 export default function SettingsPage() {
   const { openMobileNav } = useOutletContext() || {};
 
+  const [activeTab, setActiveTab] = useState('preferences');
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(null);
 
@@ -243,10 +245,57 @@ export default function SettingsPage() {
         onMenuClick={openMobileNav}
       />
 
-      <main className="kavitha-page-enter mx-auto max-w-3xl px-4 py-6 sm:px-8 sm:py-8">
-        <div className="sr-only" role="status" aria-live="polite">
-          {liveAnnouncement}
+      <main className="kavitha-page-enter mx-auto max-w-3xl space-y-6 px-4 py-6 sm:px-8 sm:py-8">
+        <div role="tablist" aria-label="Settings sections" className="flex flex-wrap gap-2 border-b border-[#E5E5E5] pb-3">
+          <button
+            type="button"
+            role="tab"
+            id="settings-tab-preferences"
+            aria-selected={activeTab === 'preferences'}
+            aria-controls="settings-panel-preferences"
+            onClick={() => setActiveTab('preferences')}
+            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
+              activeTab === 'preferences'
+                ? 'bg-[#FEF2F2] text-[#BD0000]'
+                : 'text-[#4A4A4F] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]'
+            }`}
+          >
+            Writing Preferences
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="settings-tab-providers"
+            aria-selected={activeTab === 'providers'}
+            aria-controls="settings-panel-providers"
+            onClick={() => setActiveTab('providers')}
+            className={`rounded-lg px-3.5 py-1.5 text-sm font-medium transition-colors ${
+              activeTab === 'providers'
+                ? 'bg-[#FEF2F2] text-[#BD0000]'
+                : 'text-[#4A4A4F] hover:bg-[#FAFAFA] hover:text-[#0A0A0A]'
+            }`}
+          >
+            AI Providers &amp; Voice
+          </button>
         </div>
+
+        {activeTab === 'providers' ? (
+          <div
+            role="tabpanel"
+            id="settings-panel-providers"
+            aria-labelledby="settings-tab-providers"
+          >
+            <ProviderSettingsPanel />
+          </div>
+        ) : (
+          <div
+            role="tabpanel"
+            id="settings-panel-preferences"
+            aria-labelledby="settings-tab-preferences"
+          >
+            <div className="sr-only" role="status" aria-live="polite">
+              {liveAnnouncement}
+            </div>
 
         {loading ? (
           <SettingsSkeleton />
@@ -433,6 +482,8 @@ export default function SettingsPage() {
               </button>
             </div>
           </form>
+        )}
+          </div>
         )}
       </main>
 

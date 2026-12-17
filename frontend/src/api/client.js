@@ -146,4 +146,83 @@ export const apiClient = {
   updatePreferences(data) {
     return request('/api/preferences', { method: 'PUT', body: data });
   },
+
+  listProviders(signal) {
+    return request('/api/ai/providers', { signal, cache: 'no-store' });
+  },
+
+  testProviderConnection(id) {
+    return request(`/api/ai/providers/${encodeURIComponent(id)}/test`, { method: 'POST' });
+  },
+
+  getTodayAiUsage(signal) {
+    return request('/api/ai/usage/today', { signal, cache: 'no-store' });
+  },
+
+  getWritingProfile(signal) {
+    return request('/api/writing-profile', { signal, cache: 'no-store' });
+  },
+
+  updateWritingProfile(data) {
+    return request('/api/writing-profile', { method: 'PUT', body: data });
+  },
+
+  listResearchProjects(signal) {
+    return request('/api/research/projects', { signal, cache: 'no-store' });
+  },
+
+  createResearchProject(data) {
+    return request('/api/research/projects', { method: 'POST', body: data });
+  },
+
+  getResearchProject(id, signal) {
+    return request(`/api/research/projects/${encodeURIComponent(id)}`, {
+      signal,
+      cache: 'no-store',
+    });
+  },
+
+  deleteResearchProject(id) {
+    return request(`/api/research/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+
+  startResearchDiscovery(projectId) {
+    return request(`/api/research/projects/${encodeURIComponent(projectId)}/discover`, {
+      method: 'POST',
+    });
+  },
+
+  addResearchSource(projectId, url) {
+    return request(`/api/research/projects/${encodeURIComponent(projectId)}/sources`, {
+      method: 'POST',
+      body: { url },
+    });
+  },
+
+  updateResearchBrief(projectId, data) {
+    return request(`/api/research/projects/${encodeURIComponent(projectId)}/brief`, {
+      method: 'PUT',
+      body: data,
+    });
+  },
+
+  generateResearchBlog(projectId, data = {}) {
+    return request(`/api/research/projects/${encodeURIComponent(projectId)}/generate-blog`, {
+      method: 'POST',
+      body: data,
+    });
+  },
+
+  getResearchRun(runId, signal) {
+    return request(`/api/research/runs/${encodeURIComponent(runId)}`, {
+      signal,
+      cache: 'no-store',
+    });
+  },
+
+  cancelResearchRun(runId) {
+    return request(`/api/research/runs/${encodeURIComponent(runId)}/cancel`, {
+      method: 'POST',
+    });
+  },
 };

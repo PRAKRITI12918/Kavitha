@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useOutletContext } from 'react-router';
-import { ArrowRight, BookOpen, Feather, FileText, Lightbulb, PenLine, Sparkles } from 'lucide-react';
+import { ArrowRight, BookOpen, Feather, FileText, Lightbulb, PenLine, Search, Sparkles } from 'lucide-react';
 import { apiClient } from '../api/client.js';
 import {
   collapseExcerpt,
@@ -139,6 +139,13 @@ export default function Dashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <Link
+              to="/research"
+              className="kavitha-btn-secondary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"
+            >
+              <Search className="h-4 w-4 text-[#BD0000]" />
+              <span>Research topic</span>
+            </Link>
             <Link
               to="/blogs/new"
               className="kavitha-btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium"

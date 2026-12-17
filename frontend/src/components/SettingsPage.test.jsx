@@ -524,4 +524,75 @@ describe('SettingsPage', () => {
     expect(getLiveMatches('Writing preferences saved.')).toHaveLength(1);
     expect(dispatchBeforeUnload().defaultPrevented).toBe(false);
   });
+
+  it('displays AI provider status and allows testing provider connection in AI Providers & Voice tab', async () => {
+    globalThis.fetch = vi.fn((url, init = {}) => {
+      const method = init.method || 'GET';
+      if (url === '/api/preferences' && method === 'GET') {
+        return Promise.resolve(jsonResponse(CUSTOM_SERVER_PAYLOAD));
+      }
+      if (url === '/api/ai/providers' && method === 'GET') {
+        return Promise.resolve(
+          jsonResponse([
+            {
+              id: 'openai',
+              displayName: 'OpenAI',
+              kind: 'AI',
+              configured: true,
+              available: true,
+              defaultModel: 'gpt-4.1-mini',
+              statusMessage: 'Configured',
+            },
+            {
+              id: 'google_search',
+              displayName: 'Google Search',
+              kind: 'SEARCH',
+              configured: false,
+              available: true,
+              defaultModel: '',
+              statusMessage: 'Not configured',
+            },
+          ])
+        );
+      }
+      if (url === '/api/ai/providers/openai/test' && method === 'POST') {
+        return Promise.resolve(
+          jsonResponse({
+            providerId: 'openai',
+            ok: true,
+            latencyMs: 42,
+            message: 'Connected to OpenAI (gpt-4.1-mini).',
+          })
+        );
+      }
+      if (url === '/api/ai/usage/today' && method === 'GET') {
+        return Promise.resolve(
+          jsonResponse({ dateUtc: '2026-12-17', spendUsd: 0.01, dailyCapUsd: 2.0, runCount: 1 })
+        );
+      }
+      if (url === '/api/writing-profile' && method === 'GET') {
+        return Promise.resolve(
+          jsonResponse({ sampleBlogIds: [], customSampleExcerpts: [], derivedVoiceSummary: '' })
+        );
+      }
+      if (url === '/api/blogs?status=PUBLISHED' && method === 'GET') {
+        return Promise.resolve(jsonResponse([]));
+      }
+      return Promise.resolve(jsonResponse({}));
+    });
+
+    renderSettingsApp();
+    const user = userEvent.setup();
+
+    await screen.findByLabelText(/Default tone/i);
+    await user.click(screen.getByRole('tab', { name: /AI Providers & Voice/i }));
+
+    expect(await screen.findByText('OpenAI')).toBeInTheDocument();
+    expect(screen.getByText('Google Search')).toBeInTheDocument();
+    expect(screen.getByTestId('ai-usage-summary')).toHaveTextContent('$0.0100 / $2.00');
+
+    const testButtons = screen.getAllByRole('button', { name: /Test connection/i });
+    await user.click(testButtons[0]);
+    expect(await screen.findByText(/Connected to OpenAI/i)).toBeInTheDocument();
+  });
 });
