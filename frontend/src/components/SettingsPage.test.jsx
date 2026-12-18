@@ -544,13 +544,22 @@ describe('SettingsPage', () => {
               statusMessage: 'Configured',
             },
             {
+              id: 'tavily_search',
+              displayName: 'Tavily Search',
+              kind: 'SEARCH',
+              configured: true,
+              available: true,
+              defaultModel: '',
+              statusMessage: 'Configured',
+            },
+            {
               id: 'google_search',
               displayName: 'Google Search',
               kind: 'SEARCH',
               configured: false,
-              available: true,
+              available: false,
               defaultModel: '',
-              statusMessage: 'Not configured',
+              statusMessage: 'Deprecated – API closed to new customers; retires January 1, 2027.',
             },
           ])
         );
@@ -562,6 +571,16 @@ describe('SettingsPage', () => {
             ok: true,
             latencyMs: 42,
             message: 'Connected to OpenAI (gpt-4.1-mini).',
+          })
+        );
+      }
+      if (url === '/api/ai/providers/tavily_search/test' && method === 'POST') {
+        return Promise.resolve(
+          jsonResponse({
+            providerId: 'tavily_search',
+            ok: true,
+            latencyMs: 51,
+            message: 'Connected to Tavily Search (1 sample result).',
           })
         );
       }
@@ -588,11 +607,21 @@ describe('SettingsPage', () => {
     await user.click(screen.getByRole('tab', { name: /AI Providers & Voice/i }));
 
     expect(await screen.findByText('OpenAI')).toBeInTheDocument();
+    expect(screen.getByText('Tavily Search')).toBeInTheDocument();
     expect(screen.getByText('Google Search')).toBeInTheDocument();
+    expect(screen.getByText('Deprecated')).toBeInTheDocument();
     expect(screen.getByTestId('ai-usage-summary')).toHaveTextContent('$0.0100 / $2.00');
 
     const testButtons = screen.getAllByRole('button', { name: /Test connection/i });
+    expect(testButtons).toHaveLength(3);
+    expect(testButtons[0]).toBeEnabled();
+    expect(testButtons[1]).toBeEnabled();
+    expect(testButtons[2]).toBeDisabled();
+
     await user.click(testButtons[0]);
     expect(await screen.findByText(/Connected to OpenAI/i)).toBeInTheDocument();
+
+    await user.click(testButtons[1]);
+    expect(await screen.findByText(/Connected to Tavily Search/i)).toBeInTheDocument();
   });
 });

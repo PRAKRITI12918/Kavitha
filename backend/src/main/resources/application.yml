@@ -30,6 +30,12 @@ quillora:
       base-url: https://generativelanguage.googleapis.com/v1beta
       timeout-seconds: 45
   search:
+    tavily:
+      api-key: ${TAVILY_API_KEY:}
+      base-url: ${TAVILY_BASE_URL:https://api.tavily.com}
+      search-depth: ${TAVILY_SEARCH_DEPTH:basic}
+      timeout-seconds: 15
+      max-results-per-query: 5
     google:
       api-key: ${GOOGLE_SEARCH_API_KEY:}
       engine-id: ${GOOGLE_SEARCH_ENGINE_ID:}

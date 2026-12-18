@@ -22,6 +22,14 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Deprecated Google Custom Search JSON API provider.
+ *
+ * @deprecated Google Custom Search JSON API is closed to new customers and is
+ *             scheduled for discontinuation on January 1, 2027. Use
+ *             {@link TavilySearchProvider} instead.
+ */
+@Deprecated(since = "2026-12", forRemoval = true)
 @Component
 public class GoogleCustomSearchProvider implements SearchProvider {
 

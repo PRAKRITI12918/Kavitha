@@ -6,6 +6,7 @@ public enum ProviderId {
     OPENAI("OpenAI", "AI"),
     ANTHROPIC("Anthropic Claude", "AI"),
     GEMINI("Google Gemini", "AI"),
+    TAVILY_SEARCH("Tavily Search", "SEARCH"),
     GOOGLE_SEARCH("Google Search", "SEARCH");
 
     private final String displayName;

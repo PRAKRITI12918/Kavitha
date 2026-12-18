@@ -180,7 +180,7 @@ public class ResearchOrchestratorService {
                 && project.getRoughNotes().isBlank()
                 && project.getSeedThoughtIds().isEmpty()) {
             throw new BadRequestException(
-                    "Google Search is not configured and no seed URLs or notes were provided. Add links/notes or configure Google Search."
+                    "Tavily Search is not configured and no seed URLs or notes were provided. Add links/notes or configure TAVILY_API_KEY."
             );
         }
         spendGuardService.checkDailyBudget();

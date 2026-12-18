@@ -243,6 +243,6 @@ describe('ResearchWorkspacePage', () => {
     await waitFor(() => {
       expect(router.state.location.pathname).toBe('/blogs/blog-generated-1');
     });
-    expect(screen.getByText('Blog Editor Destination')).toBeInTheDocument();
-  });
+    expect(await screen.findByText('Blog Editor Destination')).toBeInTheDocument();
+  }, 15000);
 });

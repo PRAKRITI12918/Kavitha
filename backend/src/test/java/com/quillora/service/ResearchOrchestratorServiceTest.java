@@ -36,6 +36,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -138,6 +141,12 @@ class ResearchOrchestratorServiceTest {
         assertEquals("brief-1", project.getLatestBriefId());
         assertEquals(400, completed.inputTokens());
         assertEquals(200, completed.outputTokens());
+        verify(sourceService).collectSourcesForProject(
+                eq(project),
+                argThat(list -> list.size() == 2
+                        && "https://docs.oracle.com/collections".equals(list.get(0).url())),
+                any()
+        );
     }
 
     @Test
@@ -149,6 +158,22 @@ class ResearchOrchestratorServiceTest {
         when(aiProvider.isConfigured()).thenReturn(false);
 
         assertThrows(BadRequestException.class, () -> orchestrator.startDiscovery("proj-2"));
+    }
+
+    @Test
+    void rejectsDiscoveryWhenTavilySearchAndSeedMaterialsAreMissing() {
+        ResearchProject project = new ResearchProject();
+        project.setId("proj-3");
+        project.setTopic("Java Virtual Threads");
+        when(projectRepository.findById("proj-3")).thenReturn(Optional.of(project));
+        when(aiProvider.isConfigured()).thenReturn(true);
+        when(searchProvider.isConfigured()).thenReturn(false);
+
+        BadRequestException ex = assertThrows(BadRequestException.class, () -> orchestrator.startDiscovery("proj-3"));
+        assertEquals(
+                "Tavily Search is not configured and no seed URLs or notes were provided. Add links/notes or configure TAVILY_API_KEY.",
+                ex.getMessage()
+        );
     }
 
     @Test

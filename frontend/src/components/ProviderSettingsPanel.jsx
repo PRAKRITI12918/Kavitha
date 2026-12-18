@@ -179,6 +179,14 @@ export default function ProviderSettingsPanel() {
           {providers.map((provider) => {
             const check = testResults[provider.id];
             const isTesting = testingId === provider.id;
+            const isDeprecated =
+              provider.available === false &&
+              /deprecated/i.test(provider.statusMessage || '');
+            const badgeText = isDeprecated
+              ? 'Deprecated'
+              : provider.configured
+                ? 'Configured'
+                : 'Not configured';
 
             return (
               <li key={provider.id} className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
@@ -187,17 +195,19 @@ export default function ProviderSettingsPanel() {
                     <span className="font-medium text-[#0A0A0A]">{provider.displayName}</span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                        provider.configured
-                          ? 'border-[#BD0000]/25 bg-[#FEF2F2] text-[#BD0000]'
-                          : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#4A4A4F]'
+                        isDeprecated
+                          ? 'border-[#E5E5E5] bg-[#FAFAFA] text-[#71717A]'
+                          : provider.configured
+                            ? 'border-[#BD0000]/25 bg-[#FEF2F2] text-[#BD0000]'
+                            : 'border-[#E5E5E5] bg-[#FAFAFA] text-[#4A4A4F]'
                       }`}
                     >
-                      {provider.configured ? (
+                      {!isDeprecated && provider.configured ? (
                         <CheckCircle2 className="h-3 w-3" />
                       ) : (
                         <ShieldAlert className="h-3 w-3" />
                       )}
-                      <span>{provider.configured ? 'Configured' : 'Not configured'}</span>
+                      <span>{badgeText}</span>
                     </span>
                     {provider.defaultModel && (
                       <span className="text-xs text-[#71717A]">{provider.defaultModel}</span>
@@ -219,7 +229,7 @@ export default function ProviderSettingsPanel() {
 
                 <button
                   type="button"
-                  disabled={isTesting}
+                  disabled={isTesting || isDeprecated}
                   onClick={() => handleTestConnection(provider.id)}
                   className="kavitha-btn-secondary inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium disabled:opacity-50"
                 >
