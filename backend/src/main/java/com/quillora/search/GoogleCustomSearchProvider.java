@@ -39,11 +39,13 @@ public class GoogleCustomSearchProvider implements SearchProvider {
     private final JsonMapper jsonMapper;
     private final RestClient restClient;
 
+    @Deprecated(since = "2026-12", forRemoval = true)
     @Autowired
     public GoogleCustomSearchProvider(SearchProperties searchProperties, JsonMapper jsonMapper) {
         this(searchProperties, jsonMapper, buildRestClient(searchProperties.getGoogle()));
     }
 
+    @Deprecated(since = "2026-12", forRemoval = true)
     GoogleCustomSearchProvider(SearchProperties searchProperties, JsonMapper jsonMapper, RestClient restClient) {
         this.searchProperties = searchProperties;
         this.jsonMapper = jsonMapper;
@@ -67,16 +69,19 @@ public class GoogleCustomSearchProvider implements SearchProvider {
                 .build();
     }
 
+    @Deprecated(since = "2026-12", forRemoval = true)
     @Override
     public ProviderId id() {
         return ProviderId.GOOGLE_SEARCH;
     }
 
+    @Deprecated(since = "2026-12", forRemoval = true)
     @Override
     public boolean isConfigured() {
         return searchProperties.getGoogle().isConfigured();
     }
 
+    @Deprecated(since = "2026-12", forRemoval = true)
     @Override
     public ProviderCheckResult testConnection() {
         if (!isConfigured()) {
@@ -107,6 +112,7 @@ public class GoogleCustomSearchProvider implements SearchProvider {
         }
     }
 
+    @Deprecated(since = "2026-12", forRemoval = true)
     @Override
     public List<SearchResult> search(String query, int maxResults) {
         if (!isConfigured()) {

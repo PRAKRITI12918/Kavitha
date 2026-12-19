@@ -94,7 +94,7 @@ class ResearchOrchestratorServiceTest {
                 spendGuardService,
                 webFetcher,
                 new ResearchSafetyProperties(),
-                Runnable::run
+                task -> task.run()
         );
     }
 

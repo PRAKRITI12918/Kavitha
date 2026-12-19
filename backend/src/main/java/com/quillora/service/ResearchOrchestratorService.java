@@ -320,7 +320,10 @@ public class ResearchOrchestratorService {
 
             sourceService.collectSourcesForProject(project, searchResults, handle::isCancelled);
             List<ResearchSource> allSources = sourceService.getProjectSources(projectId);
-            project.setSourceIds(allSources.stream().map(ResearchSource::getId).toList());
+            project.setSourceIds(allSources.stream()
+                    .filter(s -> s != null && s.getId() != null && !s.getId().isBlank())
+                    .map(s -> s.getId())
+                    .toList());
             projectRepository.save(project);
 
             if (handle.isCancelled()) {

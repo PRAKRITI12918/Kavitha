@@ -24,7 +24,9 @@ class GoogleCustomSearchProviderTest {
 
     private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
+    // Intentional: unit test explicitly exercises the deprecated legacy provider for backward compatibility.
     @Test
+    @SuppressWarnings("removal")
     void parsesGoogleCustomSearchResultsAndReportsNotConfiguredWhenMissing() {
         SearchProperties emptyProps = new SearchProperties();
         GoogleCustomSearchProvider unconfigured = new GoogleCustomSearchProvider(emptyProps, jsonMapper);

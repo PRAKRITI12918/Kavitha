@@ -5,7 +5,6 @@ import com.quillora.ai.provider.AiProvider;
 import com.quillora.ai.provider.AiRequest;
 import com.quillora.ai.provider.AiResponse;
 import com.quillora.ai.provider.AiUsage;
-import com.quillora.ai.provider.ProviderId;
 import com.quillora.ai.tiptap.TiptapDocumentBuilder;
 import com.quillora.config.ResearchSafetyProperties;
 import com.quillora.dto.BlogResponse;
@@ -82,7 +81,7 @@ class BlogGenerationServiceTest {
                 builder,
                 spendGuardService,
                 new ResearchSafetyProperties(),
-                Runnable::run
+                task -> task.run()
         );
     }
 

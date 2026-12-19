@@ -4,7 +4,6 @@ import com.quillora.dto.WritingPreferencesResponse;
 import com.quillora.dto.WritingProfileResponse;
 import com.quillora.dto.WritingProfileUpdateRequest;
 import com.quillora.exception.BadRequestException;
-import com.quillora.model.Blog;
 import com.quillora.model.WritingProfile;
 import com.quillora.repository.BlogRepository;
 import com.quillora.repository.WritingProfileRepository;
@@ -87,8 +86,11 @@ public class WritingProfileService {
     private List<String> collectSampleExcerpts(WritingProfileResponse profile) {
         List<String> excerpts = new ArrayList<>();
         for (String blogId : profile.sampleBlogIds()) {
+            if (blogId == null || blogId.isBlank()) {
+                continue;
+            }
             blogRepository.findById(blogId)
-                    .map(Blog::getPlainText)
+                    .map(blog -> blog.getPlainText())
                     .filter(text -> text != null && !text.isBlank())
                     .map(text -> trimSample(text, MAX_EXCERPT_LENGTH))
                     .ifPresent(excerpts::add);

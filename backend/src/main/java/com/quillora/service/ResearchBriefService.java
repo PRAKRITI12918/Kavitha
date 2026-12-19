@@ -75,7 +75,10 @@ public class ResearchBriefService {
             String runId
     ) {
         List<ResearchSource> usableSources = projectSources.stream()
-                .filter(s -> s.getFetchStatus() == SourceFetchStatus.FETCHED && !s.getExtractedText().isBlank())
+                .filter(s -> s != null
+                        && s.getFetchStatus() == SourceFetchStatus.FETCHED
+                        && s.getExtractedText() != null
+                        && !s.getExtractedText().isBlank())
                 .toList();
 
         if (usableSources.isEmpty() && project.getRoughNotes().isBlank() && project.getSeedThoughtIds().isEmpty()) {
@@ -83,7 +86,7 @@ public class ResearchBriefService {
         }
 
         Set<String> validSourceIds = usableSources.stream()
-                .map(ResearchSource::getId)
+                .map(s -> s.getId())
                 .filter(id -> id != null && !id.isBlank())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
@@ -121,7 +124,9 @@ public class ResearchBriefService {
 
         Set<String> validSourceIds = sourceRepository.findByProjectIdOrderByTrustScoreDescFetchedAtAsc(projectId)
                 .stream()
-                .map(ResearchSource::getId)
+                .filter(s -> s != null)
+                .map(s -> s.getId())
+                .filter(id -> id != null && !id.isBlank())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
 
         if (request.recommendedTitle() != null) {
@@ -155,7 +160,7 @@ public class ResearchBriefService {
                 cleaned.add(new ResearchBrief.OutlineSection(
                         sec.getHeading().trim(),
                         sec.getGoal() != null ? sec.getGoal().trim() : "",
-                        sec.getKeyPoints() != null ? sec.getKeyPoints().stream().filter(p -> p != null && !p.isBlank()).map(String::trim).toList() : List.of(),
+                        sec.getKeyPoints() != null ? sec.getKeyPoints().stream().filter(p -> p != null && !p.isBlank()).map(p -> p.trim()).toList() : List.of(),
                         filterSourceIds(sec.getSourceIds(), validSourceIds)
                 ));
             }
@@ -164,7 +169,7 @@ public class ResearchBriefService {
         if (request.gapsAndOpenQuestions() != null) {
             brief.setGapsAndOpenQuestions(request.gapsAndOpenQuestions().stream()
                     .filter(g -> g != null && !g.isBlank())
-                    .map(String::trim)
+                    .map(g -> g.trim())
                     .toList());
         }
 

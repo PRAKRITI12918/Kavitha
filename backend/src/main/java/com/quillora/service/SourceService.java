@@ -162,7 +162,8 @@ public class SourceService {
         }
 
         List<Candidate> ordered = candidates.values().stream()
-                .sorted(Comparator.comparingInt(Candidate::priority).reversed())
+                .filter(c -> c != null)
+                .sorted(Comparator.comparingInt((Candidate c) -> c.priority()).reversed())
                 .limit(safetyProperties.getMaxSourcesPerRun())
                 .toList();
 
